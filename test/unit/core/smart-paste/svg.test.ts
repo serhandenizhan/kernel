@@ -55,4 +55,33 @@ describe('svg sanitizer allowlist', () => {
     expect(svgs[0]).toContain('width="800"')
     expect(svgs[0]).toContain('height="600"')
   })
+
+  it('preserves backslashes and CSS-comment-like strings in visible text nodes while still cleaning colors and external urls', () => {
+    const html =
+      '<svg viewBox="0 0 200 200"><text x="1" y="1">\\alpha and C:\\Bin</text><text>a /* b */ c</text><tspan>a /* b */ c</tspan><title>\\beta /* note */</title><desc>C:\\Users\\name</desc><text>var(--c) currentColor url(https://evil.example/x)</text></svg>'
+    const svg = convertPaste({ text: '', html }, opts).svgs[0]!
+    expect(svg).toContain('<text x="1" y="1">\\alpha and C:\\Bin</text>')
+    expect(svg).toContain('<text>a /* b */ c</text>')
+    expect(svg).toContain('<tspan>a /* b */ c</tspan>')
+    expect(svg).toContain('<title>\\beta /* note */</title>')
+    expect(svg).toContain('<desc>C:\\Users\\name</desc>')
+    expect(svg).not.toContain('var(')
+    expect(svg).not.toContain('currentColor')
+    expect(svg).not.toContain('evil.example')
+  })
+
+  it('keeps CSS hardening in <style> tags and attributes without breaking on non-injection style rules', () => {
+    const breakoutHtml =
+      '<svg viewBox="0 0 200 200"><style>&lt;/style&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;style&gt;</style></svg>'
+    const breakoutSvg = convertPaste({ text: '', html: breakoutHtml }, opts).svgs[0]!
+    expect(breakoutSvg).not.toContain('<script')
+    expect(breakoutSvg).toContain('<style></style>')
+
+    const cssBypassHtml =
+      '<svg viewBox="0 0 200 200"><style>.ok{fill:red}.a{background:\\75rl(http://x.test/a)}.b{background:url/**/(http://x.test/b)}@\\69mport "http://x.test/c.css";</style><rect width="10" height="10" style="fill:\\75rl(http://x.test/a)"/><image href="http://x.test/i.png"/><foreignObject><div>x</div></foreignObject></svg>'
+    const cssBypassSvg = convertPaste({ text: '', html: cssBypassHtml }, opts).svgs[0]!
+    expect(cssBypassSvg).not.toMatch(/x\.test|<image|<foreignObject/i)
+    expect(cssBypassSvg).toContain('style="fill:none"')
+    expect(cssBypassSvg).toContain('.ok{fill:red}')
+  })
 })

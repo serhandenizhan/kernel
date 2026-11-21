@@ -65,6 +65,10 @@ function cleanCss(v: string, isStyleTag = false): string {
 
 const cleanValue = (v: string) => cleanCss(v, false)
 
+// Görünen metin düğümlerinde (<text>, <tspan>, <title>, <desc>) CSS kaçış ve yorum çözümlemesi yapılmaz;
+// yalnızca tema rengi donatma ve dış url temizliği uygulanır
+const cleanText = (v: string) => freezeColors(v).replace(IMPORT_RULE, '').replace(EXTERNAL_URL, 'none')
+
 function clean(el: Element): boolean {
   let xlink = false
   for (const key of Object.keys(el.properties ?? {})) {
@@ -88,8 +92,8 @@ function clean(el: Element): boolean {
       if (clean(c)) xlink = true
       return [c]
     }
-    // <style> ve metin içindeki tema değişkenleri / dış url
-    if (c.type === 'text') return [{ ...c, value: cleanCss(c.value, el.tagName === 'style') }]
+    // <style> içeriğine tam CSS temizliği, görünen metin düğümlerine yalnızca renk donatma / dış url temizliği
+    if (c.type === 'text') return [{ ...c, value: el.tagName === 'style' ? cleanCss(c.value, true) : cleanText(c.value) }]
     return []
   })
   return xlink

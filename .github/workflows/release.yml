@@ -80,3 +80,4 @@ jobs:
       - run: gh release edit "$TAG" --draft=false
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

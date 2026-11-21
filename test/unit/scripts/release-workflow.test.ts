@@ -6,13 +6,16 @@ interface Step {
   uses?: string
   with?: Record<string, unknown>
   run?: string
+  env?: Record<string, string>
 }
 
 interface Workflow {
+  env?: Record<string, string>
   jobs: Record<
     string,
     {
       needs?: string | string[]
+      env?: Record<string, string>
       steps: Step[]
     }
   >
@@ -47,5 +50,19 @@ describe('release workflow (.github/workflows/release.yml)', () => {
     expect(pub!.needs).toBe('build')
     const script = pub!.steps.map((s) => s.run ?? '').join('\n')
     expect(script).toMatch(/gh release edit "\$TAG" --draft=false/)
+  })
+
+  it('gh çağıran her iş checkout adımına ya da GH_REPO ortam değişkenine sahiptir', () => {
+    for (const [jobName, job] of Object.entries(wf.jobs)) {
+      let checkedOut = false
+      for (const step of job.steps) {
+        if (step.uses?.startsWith('actions/checkout@')) checkedOut = true
+        if (step.run && /\bgh\b/.test(step.run)) {
+          const ghRepo = step.env?.['GH_REPO'] ?? job.env?.['GH_REPO'] ?? wf.env?.['GH_REPO']
+          expect(checkedOut || Boolean(ghRepo), `${jobName} işi checkout ya da GH_REPO olmadan gh çağırıyor`).toBe(true)
+          if (!checkedOut) expect(ghRepo, `${jobName} GH_REPO değeri`).toBe('${{ github.repository }}')
+        }
+      }
+    }
   })
 })

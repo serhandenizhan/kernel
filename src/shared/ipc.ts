@@ -67,5 +67,10 @@ export const IPC = {
   unsplashPick: 'unsplash:pick',
   unsplashOpen: 'unsplash:open',
   updatesCheckNow: 'updates:check-now',
-  updatesProgress: 'updates:progress'
+  updatesProgress: 'updates:progress',
+  aiStatus: 'ai:status',
+  aiSetKey: 'ai:set-key',
+  aiAsk: 'ai:ask',
+  aiCancel: 'ai:cancel',
+  aiStream: 'ai:stream'
 } as const

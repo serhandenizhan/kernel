@@ -68,5 +68,13 @@ export const settings = {
   'settings.backup.never': ['henüz yok', 'none yet', 'noch keine'],
   'settings.notion.hint': ['Bu oturumda Notion\'a bağlısın (token yalnızca bellekte).', 'You are connected to Notion in this session (token in memory only).', 'Du bist in dieser Sitzung mit Notion verbunden (Token nur im Arbeitsspeicher).'],
   'settings.notion.disconnect': ['Notion bağlantısını sil', 'Remove Notion connection', 'Notion-Verbindung entfernen'],
-  'settings.notion.disconnected': ['Notion bağlantısı silindi', 'Notion connection removed', 'Notion-Verbindung entfernt']
+  'settings.notion.disconnected': ['Notion bağlantısı silindi', 'Notion connection removed', 'Notion-Verbindung entfernt'],
+  'settings.ai': ['Kasaya sor (AI)', 'Ask your vault (AI)', 'Tresor fragen (KI)'],
+  'settings.ai.keyLabel': ['Anthropic API anahtarı', 'Anthropic API key', 'Anthropic-API-Schlüssel'],
+  'settings.ai.keyPlaceholder': ['sk-ant-...', 'sk-ant-...', 'sk-ant-...'],
+  'settings.ai.keySaved': ['Anahtar kayıtlı', 'Key saved', 'Schlüssel gespeichert'],
+  'settings.ai.saveKey': ['Anahtarı kaydet', 'Save key', 'Schlüssel speichern'],
+  'settings.ai.clearKey': ['Anahtarı sil', 'Remove key', 'Schlüssel entfernen'],
+  'settings.ai.model': ['Model kimliği', 'Model ID', 'Modell-ID'],
+  'settings.ai.hint': ['API anahtarı yalnızca bu bilgisayarda uygulama yapılandırmasında saklanır; kasaya veya depoya yazılmaz.', 'The API key is stored only in the app config on this computer; it is never saved in your vault or repo.', 'Der API-Schlüssel wird nur in der App-Konfiguration auf diesem Computer gespeichert; er gelangt nie in deinen Tresor.']
 } as const

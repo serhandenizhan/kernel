@@ -9,6 +9,8 @@ export interface AppConfig {
   vaultPath?: string
   /** Unsplash geliştirici "Access Key"i (kasaya ve depoya girmez) */
   unsplashKey?: string
+  /** Anthropic API anahtarı (kasaya ve depoya girmez; asla günlüğe yazılmaz) */
+  anthropicKey?: string
 }
 
 export async function readConfigAt(file: string, opts?: JsonFileOpts): Promise<AppConfig> {

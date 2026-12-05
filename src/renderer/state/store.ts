@@ -24,7 +24,7 @@ interface State {
   /** köşedeki güncelleme penceresinde gösterilen sürüm (açılış denetimi ya da ayarlardan elle denetim) */
   updateOffer: UpdateOffer | null
   setUpdateOffer(offer: UpdateOffer | null): void
-  overlay: 'search' | 'settings' | 'export' | 'guide' | 'history' | 'notion' | 'palette' | null
+  overlay: 'search' | 'settings' | 'export' | 'guide' | 'history' | 'notion' | 'palette' | 'ai' | null
   /** odak modu: kenar çubuğu, içindekiler ve araç çubukları gizli */
   focusMode: boolean
   /** sayfa içi arama çubuğu (⌘F); nonce: açıkken yeniden basılınca kutuyu seçmek için */

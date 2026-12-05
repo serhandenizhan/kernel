@@ -25,6 +25,7 @@ export const COMMANDS: Command[] = [
   { id: 'lecture', label: 'sidebar.lecture', run: () => void createLectureNote() },
   { id: 'daily', label: 'cmd.daily', run: () => void openDailyNote() },
   { id: 'search', label: 'sc.search', keys: '⌘K', run: () => s().setOverlay('search') },
+  { id: 'ai-ask', label: 'ai.title', keys: '⌘⇧A', run: () => s().setOverlay('ai') },
   { id: 'home', label: 'sidebar.home', run: () => s().openHome() },
   { id: 'study', label: 'cmd.study', run: () => s().openStudy() },
   { id: 'graph', label: 'cmd.graph', run: () => s().openGraph(null) },

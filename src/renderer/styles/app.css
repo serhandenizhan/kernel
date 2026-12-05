@@ -1458,3 +1458,88 @@ html:not([data-platform='darwin']) .app.sidebar-hidden .tab-bar {
   line-height: 1.5;
   white-space: pre;
 }
+
+/* --- Kasaya sor (AI) paneli --- */
+.ai-modal {
+  width: min(640px, 92vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-privacy {
+  margin: 0;
+}
+.ai-no-key {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.ai-no-key p {
+  margin: 0;
+  color: var(--text-2);
+}
+.ai-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ai-input {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.ai-answer {
+  overflow-y: auto;
+  max-height: 46vh;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--page);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.ai-citation {
+  display: inline;
+  padding: 1px 5px;
+  margin: 0 1px;
+  border: none;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ai-citation:hover {
+  text-decoration: underline;
+}
+.ai-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ai-sources-label {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.ai-source-chip {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ai-source-chip:hover {
+  background: var(--hover);
+  color: var(--text);
+}

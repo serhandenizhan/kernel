@@ -15,6 +15,7 @@ import { ExportDialog } from './shell/ExportDialog'
 import { GuidePage } from './guide/GuidePage'
 import { HistoryPanel } from './shell/HistoryPanel'
 import { ImportWizard } from './notion/ImportWizard'
+import { AskVaultPanel } from './shell/AskVaultPanel'
 import { Tour, TipBubble } from './guide/Tour'
 import './guide/tips'
 import { flushAll } from './editor/Editor'
@@ -99,6 +100,9 @@ function useShortcuts() {
       } else if (k === 'f' && e.shiftKey) {
         e.preventDefault()
         s.toggleFocus()
+      } else if (k === 'a' && e.shiftKey) {
+        e.preventDefault()
+        s.setOverlay(s.overlay === 'ai' ? null : 'ai')
       }
     }
     window.addEventListener('keydown', onKey)
@@ -215,6 +219,7 @@ export function App() {
       {overlay === 'export' && <ExportDialog />}
       {overlay === 'history' && <HistoryPanel />}
       {overlay === 'notion' && <ImportWizard resume={resumeImport} />}
+      {overlay === 'ai' && <AskVaultPanel />}
       {pendingImport && overlay !== 'notion' && (
         <div className="resume-banner glass" data-testid="notion-resume-banner">
           {tNow('notion.resumeBanner')}

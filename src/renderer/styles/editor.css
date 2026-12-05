@@ -831,3 +831,46 @@
   color: var(--danger, #c0392b);
   font-size: 12px;
 }
+.props-placeholder .props-key {
+  color: var(--text-3);
+  font-style: italic;
+}
+.props-placeholder .props-input {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+.props-placeholder-spacer {
+  width: 24px;
+}
+
+/* Sayfa başlığındaki tür yongaları */
+.type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.type-chip {
+  --type-color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--type-color) 32%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--type-color) 11%, transparent);
+  color: var(--type-color);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.type-chip:hover {
+  background: color-mix(in srgb, var(--type-color) 18%, transparent);
+  border-color: color-mix(in srgb, var(--type-color) 50%, transparent);
+}
+.type-chip-icon {
+  font-size: 13px;
+  line-height: 1;
+}

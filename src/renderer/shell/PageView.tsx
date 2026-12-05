@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PageData } from '@shared/types'
+import { extractTags } from '@core/links'
+import { mergeTagTypes } from '@core/types'
 import { findNode, useStore } from '../state/store'
 import { tNow } from '../lib/i18n'
 import { isUntitled } from '@shared/i18n'
@@ -14,20 +16,42 @@ export function PageView({ pageId, secondary = false }: { pageId?: string; secon
   const storeId = useStore((s) => s.currentId)
   const currentId = pageId ?? storeId
   const reloadToken = useStore((s) => s.reloadToken)
+  const tagTypes = useStore((s) => s.tagTypes)
   const [page, setPage] = useState<PageData | null>(null)
+  const [pageTags, setPageTags] = useState<string[]>([])
 
   useEffect(() => {
     let alive = true
     setPage(null)
+    setPageTags([])
     if (!currentId) return
     kernel.pages
       .read(currentId)
-      .then((p) => alive && setPage(p))
+      .then((p) => {
+        if (!alive) return
+        setPage(p)
+        setPageTags(extractTags(p.markdown, p.meta.tags))
+      })
       .catch(() => alive && useStore.getState().toast(tNow('page.openFailed'), 'error'))
     return () => {
       alive = false
     }
   }, [currentId, reloadToken])
+
+  // gövdede #etiket eklendiğinde / silindiğinde tür yongası ve yer tutucu alanlar canlı yenilenir
+  useEffect(() => {
+    if (!currentId) return
+    let alive = true
+    const off = kernel.events.onLinksChanged(() => {
+      void kernel.tags.forPage(currentId).then((tags) => alive && setPageTags(tags))
+    })
+    return () => {
+      alive = false
+      off()
+    }
+  }, [currentId])
+
+  const matchedTypes = useMemo(() => mergeTagTypes(pageTags, tagTypes).types, [pageTags, tagTypes])
 
   if (!currentId) {
     return (
@@ -43,10 +67,10 @@ export function PageView({ pageId, secondary = false }: { pageId?: string; secon
   if (!page || page.id !== currentId) return null
   return (
     <article className="page" key={`${page.id}:${reloadToken}`}>
-      {!page.readOnly && !secondary && <PageHeader initialMeta={page.meta} />}
+      {!page.readOnly && !secondary && <PageHeader initialMeta={page.meta} types={matchedTypes} />}
       <div className="page-column">
         <TitleField page={page} />
-        {!page.readOnly && !secondary && <PropertiesPanel pageId={page.id} initial={page.properties ?? {}} />}
+        {!page.readOnly && !secondary && <PropertiesPanel pageId={page.id} initial={page.properties ?? {}} tags={pageTags} />}
         <PageEditor page={page} secondary={secondary} />
         <Backlinks pageId={page.id} />
       </div>

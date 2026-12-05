@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { IPC } from '@shared/ipc'
-import type { PageMeta, PdfOptions, Settings, TreeNode } from '@shared/types'
+import type { PageMeta, PdfOptions, Settings, TagTypeSchema, TreeNode } from '@shared/types'
 import { Vault } from './vault/vault'
 import { watchVault } from './vault/watcher'
 import { readSettings, writeSettings } from './vault/settings'
@@ -25,6 +25,7 @@ import { registerNotionIpc } from './notion/service'
 import { splitFrontmatter } from './vault/frontmatter'
 import { log } from './log'
 import { PinStore } from './pins'
+import { TypeStore } from './types'
 import { ActivityStore } from './activity'
 import { computeHome, localDay } from '@core/home'
 import { isReleaseUrl, shouldOffer } from '@core/update'
@@ -299,6 +300,18 @@ export function registerIpc(): void {
   })
   h(IPC.studyDueCount, async () => (links && srs ? (await srs.due(links.allCards())).length : 0))
   h(IPC.tagsPages, (tag: string) => links?.pagesWithTag(tag) ?? [])
+  h(IPC.tagsForPage, (id: string) => links?.tagsOf(id) ?? [])
+  h(IPC.typesList, () => new TypeStore(requireVault().root).list())
+  h(IPC.typesSet, async (tag: string, schema: TagTypeSchema) => {
+    const next = await new TypeStore(requireVault().root).set(tag, schema)
+    broadcast(IPC.eventTypesChanged)
+    return next
+  })
+  h(IPC.typesRemove, async (tag: string) => {
+    const next = await new TypeStore(requireVault().root).remove(tag)
+    broadcast(IPC.eventTypesChanged)
+    return next
+  })
 
   h(IPC.attachmentsSave, (bytes: Uint8Array, ext: string, nameHint?: string) => requireVault().saveAttachment(bytes, ext, nameHint))
   h(IPC.attachmentsFetchRemote, async (url: string) => {

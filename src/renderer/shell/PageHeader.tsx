@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PageMeta } from '@shared/types'
+import type { MatchedTagType } from '@core/types'
 import { COVER_PRESETS, coverCss } from '../assets/covers'
 import { toVaultUrl } from '../editor/nodes/Image'
 import { activeEditor } from '../editor/Editor'
@@ -16,8 +17,8 @@ export function PageIcon({ icon, size }: { icon: string; size: number }) {
   return isImagePath(icon) ? <img src={toVaultUrl(icon)} width={size} height={size} alt="" style={{ objectFit: 'cover', borderRadius: 8 }} /> : <span style={{ fontSize: size * 0.85 }}>{icon}</span>
 }
 
-// Sayfa başlığının üstü: kapak ve ikon (spec §5)
-export function PageHeader({ initialMeta }: { initialMeta: PageMeta }) {
+// Sayfa başlığının üstü: kapak, ikon ve tür yongaları (spec §5)
+export function PageHeader({ initialMeta, types = [] }: { initialMeta: PageMeta; types?: MatchedTagType[] }) {
   const pinned = useStore((s) => s.pins.includes(initialMeta.id))
   const [meta, setMeta] = useState<PageMeta>(initialMeta)
   const [iconPicker, setIconPicker] = useState<DOMRect | null>(null)
@@ -154,6 +155,23 @@ export function PageHeader({ initialMeta }: { initialMeta: PageMeta }) {
             <Icon name="pin" size={16} />
           </button>
         </div>
+        {types.length > 0 && (
+          <div className="type-chips" data-testid="type-chips">
+            {types.map(({ tag, schema }) => (
+              <button
+                key={tag}
+                className="type-chip"
+                data-testid="type-chip"
+                data-tag={tag}
+                style={schema.color ? ({ '--type-color': schema.color } as React.CSSProperties) : undefined}
+                onClick={() => useStore.getState().openTag(tag)}
+              >
+                {schema.icon && <span className="type-chip-icon">{schema.icon}</span>}
+                <span>#{tag}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {iconPicker && (
         <IconPicker

@@ -1,4 +1,4 @@
-import type { Backlink, Deck, GraphData, TagCount, TreeNode } from '@shared/types'
+import type { Backlink, Deck, GraphData, TagCount, TaggedPage, TreeNode } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
 import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
@@ -13,6 +13,7 @@ interface Entry {
   links: LinkRef[]
   tags: string[]
   cards: Card[]
+  properties: Record<string, unknown>
 }
 
 function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
@@ -52,7 +53,14 @@ export class LinkIndex {
   private async read(vault: Vault, id: string): Promise<Entry | null> {
     try {
       const p = await vault.read(id)
-      return { title: p.title, path: p.path, links: extractLinks(p.markdown), tags: extractTags(p.markdown, p.meta.tags), cards: extractCards(id, p.markdown) }
+      return {
+        title: p.title,
+        path: p.path,
+        links: extractLinks(p.markdown),
+        tags: extractTags(p.markdown, p.meta.tags),
+        cards: extractCards(id, p.markdown),
+        properties: p.properties ?? {}
+      }
     } catch (e) {
       log.warn('Link dizinine eklenemedi', e instanceof Error ? e.message : 'bilinmeyen')
       return null
@@ -132,11 +140,15 @@ export class LinkIndex {
     return out
   }
 
-  pagesWithTag(tag: string): { id: string; title: string }[] {
+  tagsOf(id: string): string[] {
+    return this.pages.get(id)?.tags ?? []
+  }
+
+  pagesWithTag(tag: string): TaggedPage[] {
     const k = foldKey(tag.replace(/^#/, ''))
     return [...this.pages]
       .filter(([, e]) => e.tags.some((t) => foldKey(t) === k))
-      .map(([id, e]) => ({ id, title: e.title }))
+      .map(([id, e]) => ({ id, title: e.title, properties: e.properties }))
       .sort((a, b) => a.title.localeCompare(b.title))
   }
 }

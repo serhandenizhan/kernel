@@ -20,6 +20,7 @@ interface Cached {
   id: string
   icon?: string
   cover?: string
+  aliases?: string[]
   created?: string
   updated?: string
   mtimeMs: number
@@ -131,7 +132,11 @@ export class Vault {
       const v = meta[k] instanceof Date ? (meta[k] as Date).getTime() : typeof meta[k] === 'string' ? Date.parse(meta[k] as string) : NaN
       return Number.isFinite(v) ? new Date(v).toISOString() : undefined
     }
+    // aliases: liste ya da tek metin; boşlar atılır (Obsidian / ikinci beyin uyumu)
+    const rawAliases = Array.isArray(meta['aliases']) ? meta['aliases'] : typeof meta['aliases'] === 'string' ? [meta['aliases']] : []
+    const aliases = rawAliases.filter((a): a is string => typeof a === 'string').map((a) => a.trim()).filter(Boolean)
     const entry: Cached = { id: str('id') ?? '', icon: str('icon'), cover: str('cover'), created: date('created'), updated: date('updated'), mtimeMs: st.mtimeMs }
+    if (aliases.length) entry.aliases = aliases
     this.cache.set(file, entry)
     return entry
   }
@@ -227,6 +232,7 @@ export class Vault {
       }
       const node: TreeNode = { id, title: titleOf(e.name), path: this.rel(abs), children: [] }
       if (meta.icon) node.icon = meta.icon
+      if (meta.aliases) node.aliases = meta.aliases
       const sub = folderOf(abs)
       if (existsSync(sub)) node.children = await this.buildLevel(sub, id, order)
       nodes.push(node)

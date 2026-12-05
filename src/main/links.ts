@@ -1,7 +1,7 @@
 import type { Backlink, Deck, GraphData, TagCount, TreeNode } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
-import { resolveWikiTarget } from '@core/wiki'
+import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
 import { foldKey } from '@core/fold'
 import type { Vault } from './vault/vault'
 import { log } from './log'
@@ -190,8 +190,10 @@ export async function rewriteLinksAfterRelocate(vault: Vault, id: string, oldTre
       // önce yazıldığı haliyle sabitlenir (eski ağaçta ne gösteriyordu), sonra taşınan sayfanın linkleri yenilenir
       let md = p.markdown
       for (const l of extractLinks(md)) {
-        const pin = pinFor(l.target)
-        if (pin) md = renameLinks(md, [l.target], pin, { keepText: true })
+        // #başlık parçası renameLinks'te korunur; sabitleme yalnızca sayfa adına bakar
+        const page = splitWikiTarget(l.target).page
+        const pin = page ? pinFor(page) : null
+        if (pin) md = renameLinks(md, [page], pin, { keepText: true })
       }
       md = rules.reduce((body, r) => renameLinks(body, r.olds, r.next), md)
       if (md === p.markdown) continue

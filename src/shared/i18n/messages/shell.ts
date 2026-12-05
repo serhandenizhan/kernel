@@ -126,6 +126,8 @@ export const shell = {
   'graph.stats': ['{pages} sayfa · {links} bağlantı', '{pages} pages · {links} links', '{pages} Seiten · {links} Links'],
   'graph.empty': ['Henüz gösterilecek sayfa yok', 'No pages to show yet', 'Noch keine Seiten zum Anzeigen'],
   'cmd.graph': ['Graf görünümü', 'Graph view', 'Graphansicht'],
+  'cmd.daily': ['Bugünün günlük notu', "Today's daily note", 'Heutige Tagesnotiz'],
+  'daily.folder': ['Günlük', 'Daily', 'Tagebuch'],
   'cmd.localGraph': ['Bu sayfanın grafı', 'Graph of this page', 'Graph dieser Seite'],
   'cmd.study': ['Kartları çalış', 'Study flashcards', 'Lernkarten lernen'],
   'study.title': ['Çalışma', 'Study', 'Lernen'],

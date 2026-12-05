@@ -2,20 +2,32 @@ import type { TreeNode } from '@shared/types'
 import { foldKey } from './fold'
 import { normalizeTr } from './normalize-tr'
 
-/** [[Hedef]] → sayfa kimliği: önce yol ("A/B"), sonra başlık (büyük/küçük harf duyarsız); bulunamazsa null */
+/** [[Sayfa#Başlık]] hedefini sayfa ve başlık olarak ayırır; blok kimliği (#^abc) başlık sayılmaz */
+export function splitWikiTarget(target: string): { page: string; heading: string | null } {
+  const i = target.indexOf('#')
+  if (i === -1) return { page: target.trim(), heading: null }
+  const rest = target.slice(i + 1).trim()
+  return { page: target.slice(0, i).trim(), heading: rest && !rest.startsWith('^') ? rest : null }
+}
+
+/** [[Hedef]] → sayfa kimliği: önce yol ("A/B"), sonra başlık, sonra frontmatter alias'ı (harf duyarsız); bulunamazsa null */
 export function resolveWikiTarget(tree: TreeNode[], target: string): string | null {
-  const t = foldKey(target.trim().replace(/\.md$/i, ''))
+  const page = splitWikiTarget(target).page
+  if (!page) return null
+  const t = foldKey(page.replace(/\.md$/i, ''))
   let byTitle: string | null = null
+  let byAlias: string | null = null
   const walk = (nodes: TreeNode[]): string | null => {
     for (const n of nodes) {
       if (foldKey(n.path.replace(/\.md$/i, '')) === t) return n.id
       if (byTitle === null && foldKey(n.title) === t) byTitle = n.id
+      if (byAlias === null && n.aliases?.some((a) => foldKey(a) === t)) byAlias = n.id
       const found = walk(n.children)
       if (found) return found
     }
     return null
   }
-  return walk(tree) ?? byTitle
+  return walk(tree) ?? byTitle ?? byAlias
 }
 
 function flat(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
@@ -37,6 +49,7 @@ export function filterPages(tree: TreeNode[], query: string, limit = 8): TreeNod
     if (t.startsWith(q)) return 0
     if (t.split(/\s+/).some((w) => w.startsWith(q))) return 1
     if (t.includes(q)) return 2
+    if (n.aliases?.some((a) => normalizeTr(a).includes(q))) return 3
     if (normalizeTr(n.path).includes(q)) return 3
     return -1
   }

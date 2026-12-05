@@ -5,8 +5,8 @@ describe('extractLinks', () => {
   it('finds targets, labels and the surrounding line', () => {
     const md = 'Giriş satırı\n\nBkz. [[Özdeğerler]] ve [[Cebir/Matris|matrisler]] konusu.\n'
     expect(extractLinks(md)).toEqual([
-      { target: 'Özdeğerler', label: null, line: 'Bkz. Özdeğerler ve matrisler konusu.' },
-      { target: 'Cebir/Matris', label: 'matrisler', line: 'Bkz. Özdeğerler ve matrisler konusu.' }
+      { target: 'Özdeğerler', label: null, line: 'Bkz. Özdeğerler ve matrisler konusu.', embed: false },
+      { target: 'Cebir/Matris', label: 'matrisler', line: 'Bkz. Özdeğerler ve matrisler konusu.', embed: false }
     ])
   })
 
@@ -15,7 +15,7 @@ describe('extractLinks', () => {
     expect(extractLinks(md).map((l) => l.target)).toEqual(['Gerçek'])
   })
 
-  it('skips embeds and truncates very long context lines', () => {
+  it('skips file embeds (pdf, image) and truncates very long context lines', () => {
     const long = 'a'.repeat(400)
     const md = `![[attachments/x.pdf]]\n${long} [[Hedef]] ${long}`
     const links = extractLinks(md)

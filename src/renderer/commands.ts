@@ -3,6 +3,7 @@ import { normalizeTr } from '@core/normalize-tr'
 import { tNow } from './lib/i18n'
 import { useStore } from './state/store'
 import { createLectureNote } from './shell/NewMenu'
+import { openDailyNote } from './shell/daily-note'
 
 export interface Command {
   id: string
@@ -22,6 +23,7 @@ export const COMMANDS: Command[] = [
   { id: 'new-page', label: 'sc.newPage', keys: '⌘N', run: () => void s().createPage(null) },
   { id: 'new-child', label: 'sc.newChild', keys: '⌘⇧N', enabled: hasPage, run: () => void s().createPage(s().currentId) },
   { id: 'lecture', label: 'sidebar.lecture', run: () => void createLectureNote() },
+  { id: 'daily', label: 'cmd.daily', run: () => void openDailyNote() },
   { id: 'search', label: 'sc.search', keys: '⌘K', run: () => s().setOverlay('search') },
   { id: 'home', label: 'sidebar.home', run: () => s().openHome() },
   { id: 'study', label: 'cmd.study', run: () => s().openStudy() },

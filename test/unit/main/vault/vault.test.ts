@@ -33,6 +33,20 @@ describe('Vault', () => {
     expect(titles(await v.tree())).toEqual(['A'])
   })
 
+  it('frontmatter aliases ağaç düğümüne taşınır (liste ya da tek metin)', async () => {
+    writeFileSync(join(root, 'A.md'), '---\naliases: [capstone, " bitirme "]\n---\na')
+    writeFileSync(join(root, 'B.md'), '---\naliases: tek\n---\nb')
+    writeFileSync(join(root, 'C.md'), '---\naliases: []\n---\nc')
+    const v = new Vault(root)
+    await v.init()
+    const tree = await v.tree()
+    expect(tree.map((n) => [n.title, n.aliases])).toEqual([
+      ['A', ['capstone', 'bitirme']],
+      ['B', ['tek']],
+      ['C', undefined]
+    ])
+  })
+
   it('id olmayan dosyaya kalıcı id ekler', async () => {
     writeFileSync(join(root, 'A.md'), 'gövde')
     const v = new Vault(root)

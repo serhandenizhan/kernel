@@ -63,6 +63,8 @@ export interface TreeNode {
   /** Kasaya göre göreli yol, örn. "Lineer Cebir/Özdeğerler.md" */
   path: string
   icon?: string
+  /** frontmatter `aliases`: [[link]] bu adlarla da sayfaya çözümlenir */
+  aliases?: string[]
   children: TreeNode[]
 }
 

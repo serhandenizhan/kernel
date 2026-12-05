@@ -58,3 +58,25 @@ test('sunum: sayfa düğmesi, konuşmacı notu, taşan slaytta kaydırma, grafik
   await expect.poll(() => existsSync(join(out, 'Ders.pdf')), { timeout: 20000 }).toBe(true)
   await app.close()
 })
+
+test('sunum: F tam ekranı açıp kapatır, Mermaid diyagramı çizilir', async () => {
+  const vault = tmpVault()
+  writeFileSync(join(vault, 'Ders.md'), '```mermaid\ngraph TD\n  A[Başla] --> B[Bitir]\n```\n')
+  const { app, win } = await launch(vault)
+  await win.getByTestId('tree-row').filter({ hasText: 'Ders' }).click()
+  await win.getByTestId('start-slides').click()
+  await expect(win.locator('.slide-content svg').filter({ hasText: 'Başla' })).toBeVisible({ timeout: 15000 })
+  const isFull = () => win.evaluate(() => !!document.fullscreenElement)
+  await win.keyboard.press('f')
+  await expect.poll(isFull).toBe(true)
+  await win.waitForTimeout(2000) // macOS tam ekran geçişi sürerken çıkış isteği yok sayılır
+  await win.keyboard.press('f')
+  await expect.poll(isFull).toBe(false)
+  await win.keyboard.press('f')
+  await expect.poll(isFull).toBe(true)
+  await win.waitForTimeout(2000) // macOS tam ekran geçişi sürerken çıkış isteği yok sayılır
+  await win.keyboard.press('Escape')
+  await expect(win.getByTestId('slideshow')).toHaveCount(0)
+  await expect.poll(isFull).toBe(false)
+  await app.close()
+})

@@ -1,8 +1,11 @@
 // Claude Code CLI ile yanıt alma (abonelik): saf argüman / ortam / çıktı yardımcıları
 
+/** Abonelik yolu her zaman bu modeli kullanır (kullanım limitini az harcar) */
+export const CLI_MODEL = 'claude-haiku-5-5'
+
 /** Yalnızca metin üretimi: araç, MCP, hook, CLAUDE.md, eklenti ve oturum kaydı kapalı */
-export function cliArgs(model: string, system: string): string[] {
-  return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--safe-mode', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--model', model, '--system-prompt', system]
+export function cliArgs(system: string): string[] {
+  return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--safe-mode', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--model', CLI_MODEL, '--system-prompt', system]
 }
 
 /** API anahtarı / yönlendirme değişkenleri kalırsa abonelik yerine API kullanılır */

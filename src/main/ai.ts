@@ -127,7 +127,7 @@ export async function askVault(
   // İstemci requestId'yi aldıktan sonra akış olayları başlasın
   setTimeout(() => {
     const run = bin
-      ? runClaude({ bin, model: payload.model, system: prompt.system, input: prompt.messages.map((m) => m.content).join('\n\n'), signal: ac.signal, emit: (ev) => emit({ requestId, ...ev }) })
+      ? runClaude({ bin, system: prompt.system, input: prompt.messages.map((m) => m.content).join('\n\n'), signal: ac.signal, emit: (ev) => emit({ requestId, ...ev }) })
       : streamResponse({ requestId, key, payload, fixture, signal: ac.signal, emit })
     void run.finally(() => {
       inflight.delete(requestId)

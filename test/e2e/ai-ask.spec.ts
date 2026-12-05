@@ -47,6 +47,7 @@ test('Kasaya sor: anahtar, yerel getirme, akış yanıtı, atıf tıklaması ve 
     // 2. Ayarlara geçip Anthropic API anahtarını kaydet
     await win.getByTestId('ai-open-settings').click()
     await expect(win.getByTestId('settings-dialog')).toBeVisible()
+    await win.getByTestId('setting-ai-provider').selectOption('api')
     await expect(win.getByTestId('setting-ai-model')).toHaveValue('claude-sonnet-5-5')
     await win.getByTestId('setting-ai-key').fill('sk-ant-test-12345')
     await win.getByTestId('setting-ai-key-save').click()

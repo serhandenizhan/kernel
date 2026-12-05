@@ -220,6 +220,7 @@ export const shell = {
   'ai.err.cliAuth': ['Claude Code giriş yapılmamış. Terminalde claude komutunu açıp giriş yap.', 'Claude Code is not signed in. Run claude in a terminal and sign in.', 'Claude Code ist nicht angemeldet. Starte claude im Terminal und melde dich an.'],
   'ai.billing.subscription': ['Claude aboneliğinin kullanım limitinden harcar.', 'Uses your Claude subscription limits.', 'Verbraucht das Kontingent deines Claude-Abos.'],
   'ai.billing.api': ['API hesabından kullandıkça ücretlendirilir.', 'Billed per use to your API account.', 'Wird nach Verbrauch über dein API-Konto abgerechnet.'],
+  'settings.ai.cliModel': ['Abonelikle yanıtlar her zaman Claude Haiku 5.5 modelinden gelir.', 'With the subscription, answers always come from Claude Haiku 5.5.', 'Mit dem Abo kommen Antworten immer von Claude Haiku 5.5.'],
   'settings.ai.provider': ['Yanıt kaynağı', 'Answer source', 'Antwortquelle'],
   'settings.ai.subscription': ['Claude aboneliği (Claude Code)', 'Claude subscription (Claude Code)', 'Claude-Abo (Claude Code)'],
   'settings.ai.api': ['Anthropic API anahtarı', 'Anthropic API key', 'Anthropic-API-Schlüssel'],

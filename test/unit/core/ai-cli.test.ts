@@ -3,8 +3,9 @@ import { cliArgs, cliEnv, parseCliLine } from '@core/ai/cli'
 
 describe('Claude Code CLI sağlayıcısı', () => {
   it('araçlar, MCP, hook ve oturum kaydı kapalı çalışır', () => {
-    const a = cliArgs('claude-sonnet-5-5', 'sistem')
+    const a = cliArgs('sistem')
     expect(a[a.indexOf('--tools') + 1]).toBe('')
+    expect(a[a.indexOf('--model') + 1]).toBe('claude-haiku-5-5')
     for (const f of ['-p', '--safe-mode', '--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands']) expect(a).toContain(f)
   })
   it('API anahtarı ortamdan silinir: abonelik kullanılır', () => {

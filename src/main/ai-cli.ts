@@ -16,8 +16,8 @@ export function findClaude(): string | null {
   return dirs.filter(Boolean).map((d) => join(d, name)).find((p) => existsSync(p)) ?? null
 }
 
-export function runClaude(opts: { bin: string; model: string; system: string; input: string; signal: AbortSignal; emit: (ev: CliEvent) => void }): Promise<void> {
-  const { bin, model, system, input, signal, emit } = opts
+export function runClaude(opts: { bin: string; system: string; input: string; signal: AbortSignal; emit: (ev: CliEvent) => void }): Promise<void> {
+  const { bin, system, input, signal, emit } = opts
   return new Promise((resolve) => {
     let finished = false
     const finish = (ev: CliEvent) => {
@@ -26,7 +26,7 @@ export function runClaude(opts: { bin: string; model: string; system: string; in
       emit(ev)
     }
     // cwd geçici klasör: kasa ya da proje dosyaları CLI'ın bağlamına girmez
-    const child = spawn(bin, cliArgs(model, system), { cwd: tmpdir(), env: cliEnv(process.env), signal, stdio: ['pipe', 'pipe', 'ignore'] })
+    const child = spawn(bin, cliArgs(system), { cwd: tmpdir(), env: cliEnv(process.env), signal, stdio: ['pipe', 'pipe', 'ignore'] })
     createInterface({ input: child.stdout }).on('line', (line) => {
       const ev = parseCliLine(line)
       if (!ev || signal.aborted) return

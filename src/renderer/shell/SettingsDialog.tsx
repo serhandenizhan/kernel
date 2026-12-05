@@ -455,7 +455,7 @@ function AiSection() {
           </span>
         )}
       </div>}
-      <div className="setting-row">
+      {provider === 'api' && <div className="setting-row">
         <span>{t('settings.ai.model')}</span>
         <input
           type="text"
@@ -468,8 +468,8 @@ function AiSection() {
             if (e.target.value.trim()) void useStore.getState().setSettings({ aiModel: e.target.value.trim() })
           }}
         />
-      </div>
-      <p className="setting-hint">{t('settings.ai.hint')}</p>
+      </div>}
+      <p className="setting-hint">{t(provider === 'api' ? 'settings.ai.hint' : 'settings.ai.cliModel')}</p>
     </section>
   )
 }

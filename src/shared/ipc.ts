@@ -67,5 +67,7 @@ export const IPC = {
   unsplashPick: 'unsplash:pick',
   unsplashOpen: 'unsplash:open',
   updatesCheckNow: 'updates:check-now',
-  updatesProgress: 'updates:progress'
+  updatesProgress: 'updates:progress',
+  viewsRows: 'views:rows',
+  viewsCreateNote: 'views:create-note'
 } as const

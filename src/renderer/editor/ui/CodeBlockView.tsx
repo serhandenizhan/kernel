@@ -5,6 +5,8 @@ import { getLoadedHighlighter, HIGHLIGHT_LANGUAGES, THEMES } from '../../lib/shi
 import { MermaidPreview } from './MermaidView'
 import { ChartBlockView, StaticChart } from './ChartBlock'
 import { parseChart } from '@core/charts/spec'
+import { DatabaseViewBlock, StaticDatabaseView } from './DatabaseViewBlock'
+import { parseView } from '@core/views/spec'
 import { LanguagePicker, languageLabel as label } from './LanguagePicker'
 import { tNow } from '../../lib/i18n'
 
@@ -17,6 +19,15 @@ function StaticCode({ code, language }: { code: string; language: string }) {
     return (
       <NodeViewWrapper className="code-block static chart-wrap">
         <StaticChart spec={chart.spec} />
+        <NodeViewContent<'code'> as="code" style={{ display: 'none' }} />
+      </NodeViewWrapper>
+    )
+  }
+  const dbView = language === 'kernel-view' ? parseView(code) : null
+  if (dbView && 'spec' in dbView) {
+    return (
+      <NodeViewWrapper className="code-block static db-view-wrap">
+        <StaticDatabaseView spec={dbView.spec} />
         <NodeViewContent<'code'> as="code" style={{ display: 'none' }} />
       </NodeViewWrapper>
     )
@@ -77,6 +88,19 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
       </NodeViewWrapper>
     )
   }
+  // ```kernel-view: veritabanı görünümü; yapılandırma bozuksa kod olarak kalır ve uyarı çıkar
+  const dbView = language === 'kernel-view' ? parseView(node.textContent) : null
+  if (dbView && 'spec' in dbView) {
+    return (
+      <NodeViewWrapper className="code-block db-view-wrap" data-language="kernel-view">
+        <DatabaseViewBlock spec={dbView.spec} editor={editor} getPos={getPos}>
+          <pre>
+            <NodeViewContent<'code'> as="code" />
+          </pre>
+        </DatabaseViewBlock>
+      </NodeViewWrapper>
+    )
+  }
 
   return (
     <NodeViewWrapper className={`code-block${lineNumbers ? ' with-lines' : ''}`} data-language={language || undefined}>
@@ -104,6 +128,11 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
       {chart && 'error' in chart && (
         <div className="chart-invalid" data-testid="chart-invalid" contentEditable={false}>
           {tNow('chart.invalid')}
+        </div>
+      )}
+      {dbView && 'error' in dbView && (
+        <div className="chart-invalid" data-testid="db-view-invalid" contentEditable={false}>
+          {tNow('view.invalid')}
         </div>
       )}
       {isMermaid && !showCode && <MermaidPreview code={node.textContent} />}

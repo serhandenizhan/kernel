@@ -1,4 +1,4 @@
-import type { Backlink, Deck, GraphData, TagCount, TreeNode } from '@shared/types'
+import type { Backlink, Deck, GraphData, TagCount, TreeNode, ViewRow } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
 import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
@@ -13,6 +13,9 @@ interface Entry {
   links: LinkRef[]
   tags: string[]
   cards: Card[]
+  properties: Record<string, unknown>
+  created?: string
+  updated?: string
 }
 
 function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
@@ -32,9 +35,9 @@ export class LinkIndex {
     // yeni dizin ayrı kurulur, bitince eskisiyle değiştirilir: tarama sürerken geri bağlantı / graf boş görünmez
     const tree = await vault.tree()
     const pages = new Map<string, Entry>()
-    for (const n of flatten(tree)) {
-      const e = await this.read(vault, n.id)
-      if (e) pages.set(n.id, e)
+    for (const id of vault.allIds()) {
+      const e = await this.read(vault, id)
+      if (e) pages.set(id, e)
     }
     this.tree = tree
     this.pages = pages
@@ -52,7 +55,16 @@ export class LinkIndex {
   private async read(vault: Vault, id: string): Promise<Entry | null> {
     try {
       const p = await vault.read(id)
-      return { title: p.title, path: p.path, links: extractLinks(p.markdown), tags: extractTags(p.markdown, p.meta.tags), cards: extractCards(id, p.markdown) }
+      return {
+        title: p.title,
+        path: p.path,
+        links: extractLinks(p.markdown),
+        tags: extractTags(p.markdown, p.meta.tags),
+        cards: extractCards(id, p.markdown),
+        properties: p.properties ?? {},
+        created: p.meta.created,
+        updated: p.meta.updated
+      }
     } catch (e) {
       log.warn('Link dizinine eklenemedi', e instanceof Error ? e.message : 'bilinmeyen')
       return null
@@ -67,6 +79,22 @@ export class LinkIndex {
 
   private resolve(target: string): string | null {
     return resolveWikiTarget(this.tree, target)
+  }
+
+  rows(): ViewRow[] {
+    const out: ViewRow[] = []
+    for (const [id, e] of this.pages) {
+      out.push({
+        id,
+        title: e.title,
+        path: e.path,
+        tags: e.tags,
+        properties: e.properties,
+        created: e.created,
+        updated: e.updated
+      })
+    }
+    return out
   }
 
   backlinks(id: string): Backlink[] {

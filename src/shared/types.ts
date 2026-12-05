@@ -1,4 +1,6 @@
 // Ana süreç, preload ve arayüz arasında paylaşılan tipler
+import type { ViewRow } from '@core/views/query'
+export type { ViewRow }
 
 export interface PageMeta {
   id: string
@@ -248,6 +250,11 @@ export interface KernelApi {
   tags: {
     list(): Promise<TagCount[]>
     pages(tag: string): Promise<{ id: string; title: string }[]>
+  }
+  /** veritabanı görünümleri */
+  views: {
+    rows(): Promise<ViewRow[]>
+    createNote(input: { folder?: string; title?: string; properties?: Record<string, unknown> }): Promise<TreeNode>
   }
   /** ana sayfa verisi (spec §18.2) */
   home: { data(): Promise<HomeData> }

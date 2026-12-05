@@ -176,7 +176,7 @@ function LiveEditor({ page, initial, secondary }: { page: PageData; initial: Ret
       </span>
       <div className="editor-wrap" ref={setWrap}>
         <EditorContent editor={editor} />
-        {editor && <BlockHandle editor={editor} container={wrap} />}
+        {editor && <BlockHandle editor={editor} container={wrap} pageId={page.id} onFlush={() => autosave.flush()} />}
       </div>
       {editor && <TableMenu editor={editor} />}
       {editor && <BubbleToolbar editor={editor} />}

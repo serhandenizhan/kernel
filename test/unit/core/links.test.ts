@@ -61,4 +61,9 @@ describe('renameLinks', () => {
     const md = '[[Başka]]'
     expect(renameLinks(md, ['Eski'], 'Yeni')).toBe(md)
   })
+
+  it('preserves #^block-id suffix on links and embeds', () => {
+    const md = '[[Eski#^abc123]] ve [[Eski#^abc123|etiket]] ve ![[Eski#^b1]] ve [[#^local]]'
+    expect(renameLinks(md, ['Eski'], 'Yeni')).toBe('[[Yeni#^abc123]] ve [[Yeni#^abc123|etiket]] ve ![[Yeni#^b1]] ve [[#^local]]')
+  })
 })

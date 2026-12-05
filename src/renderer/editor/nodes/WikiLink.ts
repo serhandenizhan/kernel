@@ -28,20 +28,44 @@ function scrollToHeading(heading: string, tries = 20): void {
   else if (tries > 0) setTimeout(() => scrollToHeading(heading, tries - 1), 100)
 }
 
-/** [[Hedef]] / [[Hedef#Başlık]] linkini açar; sayfa yoksa oluşturur (spec §12). "Üst/Ad" biçiminde üst sayfa varsa altına açılır. */
+/** Açık editörde `blockId` kimlikli bloğa kaydırır ve kısa süre vurgular; sayfa yüklenene kadar yeniden dener */
+function scrollToBlock(blockId: string, expectedPageId?: string, tries = 20): void {
+  if (expectedPageId && useStore.getState().currentId !== expectedPageId) {
+    if (tries > 0) setTimeout(() => scrollToBlock(blockId, expectedPageId, tries - 1), 100)
+    return
+  }
+  const want = blockId.toLowerCase()
+  // yalnızca ana editördeki bloğu seç (gömülü kartların içindeki kopyaları atla)
+  const hit = [...document.querySelectorAll<HTMLElement>(`.kernel-editor [data-block-id="${CSS.escape(want)}"]`)].find((el) => !el.closest('.page-embed'))
+  if (hit) {
+    // liste öğesi veya alıntı içindeyse üst bloğu görünür alana kaydır
+    const box = hit.closest<HTMLElement>('li, blockquote') ?? hit
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    // vurgu sınıfı ProseMirror süslemesiyle verilir (caret/seçim işlemleri silmesin)
+    window.dispatchEvent(new CustomEvent('kernel:flash-block', { detail: want }))
+  } else if (tries > 0) {
+    setTimeout(() => scrollToBlock(blockId, expectedPageId, tries - 1), 100)
+  }
+}
+
+/** [[Hedef]] / [[Hedef#Başlık]] / [[Hedef#^blok]] linkini açar; sayfa yoksa oluşturur (spec §12). "Üst/Ad" biçiminde üst sayfa varsa altına açılır. */
 export async function openWikiTarget(target: string, newTab = false): Promise<void> {
   const s = useStore.getState()
-  const { page, heading } = splitWikiTarget(target)
-  // [[#Başlık]]: aynı sayfada başlığa git
+  const { page, heading, blockId } = splitWikiTarget(target)
+  // [[#Başlık]] / [[#^blok]]: aynı sayfada hedefe git
   if (!page) {
     if (heading) scrollToHeading(heading, 0)
+    else if (blockId) scrollToBlock(blockId, undefined, 0)
     return
   }
   const id = resolveWikiTarget(s.tree, page)
   if (id) {
     if (newTab) s.openInNewTab(id)
     else s.openPage(id)
-    if (heading && !newTab) scrollToHeading(heading)
+    if (!newTab) {
+      if (heading) scrollToHeading(heading)
+      else if (blockId) scrollToBlock(blockId, id)
+    }
     return
   }
   const parts = page.split('/').map((p) => p.trim()).filter(Boolean)

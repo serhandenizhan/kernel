@@ -831,3 +831,34 @@
   color: var(--danger, #c0392b);
   font-size: 12px;
 }
+
+/* --- blok kimlikleri (^abc123) ve blok vurgusu --- */
+.kernel-editor .block-id {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.kernel-editor [data-block-id]:hover .block-id,
+.kernel-editor [data-block-id]:focus-within .block-id {
+  opacity: 0.75;
+}
+@keyframes block-flash {
+  0% {
+    background-color: color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.block-flash {
+  border-radius: 6px;
+  animation: block-flash 1.6s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .block-flash {
+    animation: none;
+    background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+}

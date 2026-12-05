@@ -13,11 +13,13 @@ const tree: TreeNode[] = [
 ]
 
 describe('başlığa link', () => {
-  it('hedef sayfa ve başlık olarak ayrılır; blok kimliği atılır', () => {
-    expect(splitWikiTarget('Mimari#UML Diyagramları')).toEqual({ page: 'Mimari', heading: 'UML Diyagramları' })
-    expect(splitWikiTarget('Mimari#^abc123')).toEqual({ page: 'Mimari', heading: null })
-    expect(splitWikiTarget('Mimari')).toEqual({ page: 'Mimari', heading: null })
-    expect(splitWikiTarget('#Giriş')).toEqual({ page: '', heading: 'Giriş' })
+  it('hedef sayfa, başlık ve blok kimliği olarak ayrılır', () => {
+    expect(splitWikiTarget('Mimari#UML Diyagramları')).toEqual({ page: 'Mimari', heading: 'UML Diyagramları', blockId: null })
+    expect(splitWikiTarget('Mimari#^abc123')).toEqual({ page: 'Mimari', heading: null, blockId: 'abc123' })
+    expect(splitWikiTarget('Mimari#^')).toEqual({ page: 'Mimari', heading: null, blockId: null })
+    expect(splitWikiTarget('Mimari')).toEqual({ page: 'Mimari', heading: null, blockId: null })
+    expect(splitWikiTarget('#Giriş')).toEqual({ page: '', heading: 'Giriş', blockId: null })
+    expect(splitWikiTarget('#^b1')).toEqual({ page: '', heading: null, blockId: 'b1' })
   })
   it('[[Sayfa#Başlık]] sayfaya çözümlenir', () => {
     expect(resolveWikiTarget(tree, 'Mimari#UML')).toBe('b')

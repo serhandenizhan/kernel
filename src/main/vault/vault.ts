@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rename, stat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { basename, dirname, join, relative, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { ulid } from 'ulid'
 import type { PageData, PageMeta, TreeNode, PageSummary } from '@shared/types'
@@ -308,6 +308,39 @@ export class Vault {
     this.byId.set(id, abs)
     const order = await loadOrder(this.root)
     const k = parentId ?? ROOT_KEY
+    order[k] = [...(order[k] ?? []).filter((x) => x !== id), id]
+    await saveOrder(this.root, order)
+    return { id, title: name, path: this.rel(abs), children: [] }
+  }
+
+  /** Kasadaki tüm sayfa kimliklerini döndürür */
+  allIds(): string[] {
+    return [...this.byId.keys()]
+  }
+
+  /** Klasör adına göre yeni not oluşturur (üst sayfa .md dosyası olmasa bile çalışır) */
+  async createInFolder(folder: string | null, title?: string, properties?: Record<string, unknown>): Promise<TreeNode> {
+    const parts = (folder ?? '').split('/').map((s) => s.trim()).filter(Boolean)
+    const dir = parts.length ? resolve(this.root, ...parts) : this.root
+    if (dir !== this.root && !dir.startsWith(this.root + sep)) {
+      throw new Error(mainT('err.invalidFolder'))
+    }
+    await mkdir(dir, { recursive: true })
+    const name = await uniqueName(dir, sanitizeTitle(title ?? ''), '.md')
+    const abs = join(dir, `${name}.md`)
+    if (existsSync(abs)) throw new Error(`Hedef dosya zaten var: ${name}.md`)
+    const now = new Date().toISOString()
+    const id = ulid()
+    let text = joinFrontmatter({ id, created: now, updated: now }, '')
+    if (properties) {
+      for (const [k, v] of Object.entries(properties)) {
+        if (v !== undefined) text = setFrontmatterProperty(text, k, v)
+      }
+    }
+    await this.writeFile(abs, text)
+    this.byId.set(id, abs)
+    const order = await loadOrder(this.root)
+    const k = this.parentKey(abs)
     order[k] = [...(order[k] ?? []).filter((x) => x !== id), id]
     await saveOrder(this.root, order)
     return { id, title: name, path: this.rel(abs), children: [] }

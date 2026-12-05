@@ -470,6 +470,15 @@ export function registerIpc(): void {
     return backupSettings
   })
   h(IPC.appLocale, () => app.getLocale())
+  h(IPC.viewsRows, () => links?.rows() ?? [])
+  h(IPC.viewsCreateNote, async (input: { folder?: string; title?: string; properties?: Record<string, unknown> }) => {
+    const vault = requireVault()
+    const node = await vault.createInFolder(input.folder ?? null, input.title, input.properties)
+    void links?.update(vault, node.id).then(notifyLinks)
+    notifyHome()
+    broadcast(IPC.eventTreeChanged)
+    return node
+  })
   h(IPC.updatesCheck, async () => {
     const { updates } = await readSettings(requireVault().root)
     if (!updates.check) return null

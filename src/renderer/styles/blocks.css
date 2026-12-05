@@ -1825,3 +1825,313 @@ mark[data-color='gray'] { --hl: #e3e8ec; }
   background: color-mix(in srgb, #e59326 12%, transparent);
   color: var(--text-2);
 }
+
+/* --- veritabanı görünümleri (tablo / pano / takvim) --- */
+.db-view-wrap {
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.db-view-block {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text);
+}
+.db-view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--hover);
+  border-radius: 10px 10px 0 0;
+}
+.db-view-tabs {
+  display: flex;
+  gap: 4px;
+}
+.db-view-tab {
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.db-view-tab:hover {
+  background: var(--hover-2, var(--border));
+  color: var(--text);
+}
+.db-view-tab.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.db-view-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.db-view-source {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.db-view-body {
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+.db-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* Tablo */
+.db-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.db-table th,
+.db-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+.db-th-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.db-th-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.db-row-title {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 500;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+}
+.db-row-title:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.db-cell-btn {
+  width: 100%;
+  min-height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: text;
+}
+.db-cell-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.db-cell-btn.empty {
+  color: var(--text-3);
+}
+.db-cell-input {
+  width: 100%;
+  min-width: 90px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  padding: 2px 6px;
+  outline: none;
+}
+.db-cell-complex {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.db-add-row {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* Pano (Kanban) */
+.db-board {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.db-board-col {
+  min-width: 190px;
+  max-width: 240px;
+  flex: 1 0 190px;
+  background: var(--hover);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  transition: border-color 0.12s, background 0.12s;
+}
+.db-board-col.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.db-board-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.db-board-col-count {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.db-board-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.db-board-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: grab;
+}
+.db-board-card:active {
+  cursor: grabbing;
+}
+.db-card-title {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.db-card-title:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.db-card-props {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.db-board-add {
+  margin-top: 6px;
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* Takvim */
+.db-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.db-cal-month {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.db-cal-nav {
+  display: flex;
+  gap: 4px;
+}
+.db-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+.db-cal-wday {
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--hover);
+}
+.db-cal-cell {
+  min-height: 72px;
+  padding: 4px 6px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.db-cal-cell.out {
+  opacity: 0.45;
+}
+.db-cal-day-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.db-cal-day {
+  font-size: 11px;
+  color: var(--text-2);
+}
+.db-cal-add {
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 3px;
+  border-radius: 4px;
+  opacity: 0;
+  cursor: pointer;
+}
+.db-cal-cell:hover .db-cal-add {
+  opacity: 1;
+}
+.db-cal-add:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.db-cal-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.db-cal-item {
+  border: 0;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}

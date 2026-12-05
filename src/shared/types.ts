@@ -4,6 +4,8 @@ import type { TaskGroup, TaskGroupKey, TaskItem, TaskPriority } from '../core/ta
 export type { TaskGroup, TaskGroupKey, TaskItem, TaskPriority }
 import type { QueryRecord } from '@core/query/types'
 export type { QueryRecord }
+import type { ViewRow } from '@core/views/query'
+export type { ViewRow }
 
 export interface PageMeta {
   id: string
@@ -269,6 +271,11 @@ export interface KernelApi {
   /** sorgu bloğu için tüm not kayıtları */
   query: {
     records(): Promise<QueryRecord[]>
+  }
+  /** veritabanı görünümleri */
+  views: {
+    rows(): Promise<ViewRow[]>
+    createNote(input: { folder?: string; title?: string; properties?: Record<string, unknown> }): Promise<TreeNode>
   }
   /** ana sayfa verisi (spec §18.2) */
   home: { data(): Promise<HomeData> }

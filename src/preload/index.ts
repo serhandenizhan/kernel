@@ -51,6 +51,7 @@ const api: KernelApi = {
   tasks: { list: inv(IPC.tasksList), toggle: inv(IPC.tasksToggle) } as KernelApi['tasks'],
   query: { records: inv(IPC.queryRecords) } as KernelApi['query'],
   types: { list: inv(IPC.typesList), set: inv(IPC.typesSet), remove: inv(IPC.typesRemove) } as KernelApi['types'],
+  views: { rows: inv(IPC.viewsRows), createNote: inv(IPC.viewsCreateNote) } as KernelApi['views'],
   study: { decks: inv(IPC.studyDecks), session: inv(IPC.studySession), review: inv(IPC.studyReview), dueCount: inv(IPC.studyDueCount) } as KernelApi['study'],
   templates: { list: inv(IPC.templatesList), create: inv(IPC.templatesCreate), saveAs: inv(IPC.templatesSaveAs) } as KernelApi['templates'],
   backup: { now: inv(IPC.backupNow), status: inv(IPC.backupStatus), chooseFolder: inv(IPC.backupChooseFolder) } as KernelApi['backup'],

@@ -1,4 +1,4 @@
-import type { Backlink, Deck, GraphData, QueryRecord, TagCount, TaggedPage, TreeNode } from '@shared/types'
+import type { Backlink, Deck, GraphData, QueryRecord, TagCount, TaggedPage, TreeNode, ViewRow } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
 import { extractTasks, type TaskItem } from '@core/tasks'
@@ -53,9 +53,9 @@ export class LinkIndex {
     // yeni dizin ayrı kurulur, bitince eskisiyle değiştirilir: tarama sürerken geri bağlantı / graf boş görünmez
     const tree = await vault.tree()
     const pages = new Map<string, Entry>()
-    for (const n of flatten(tree)) {
-      const e = await this.read(vault, n.id)
-      if (e) pages.set(n.id, e)
+    for (const id of vault.allIds()) {
+      const e = await this.read(vault, id)
+      if (e) pages.set(id, e)
     }
     this.tree = tree
     this.pages = pages
@@ -98,6 +98,22 @@ export class LinkIndex {
 
   private resolve(target: string): string | null {
     return resolveWikiTarget(this.tree, target)
+  }
+
+  rows(): ViewRow[] {
+    const out: ViewRow[] = []
+    for (const [id, e] of this.pages) {
+      out.push({
+        id,
+        title: e.title,
+        path: e.path,
+        tags: e.tags,
+        properties: e.properties,
+        created: e.created,
+        updated: e.updated
+      })
+    }
+    return out
   }
 
   backlinks(id: string): Backlink[] {

@@ -47,9 +47,10 @@ const api: KernelApi = {
   pins: { list: inv(IPC.pinsList), set: inv(IPC.pinsSet) } as KernelApi['pins'],
   home: { data: inv(IPC.homeData) } as KernelApi['home'],
   links: { backlinks: inv(IPC.linksBacklinks), graph: inv(IPC.linksGraph) } as KernelApi['links'],
-  tags: { list: inv(IPC.tagsList), pages: inv(IPC.tagsPages) } as KernelApi['tags'],
+  tags: { list: inv(IPC.tagsList), pages: inv(IPC.tagsPages), forPage: inv(IPC.tagsForPage) } as KernelApi['tags'],
   tasks: { list: inv(IPC.tasksList), toggle: inv(IPC.tasksToggle) } as KernelApi['tasks'],
   query: { records: inv(IPC.queryRecords) } as KernelApi['query'],
+  types: { list: inv(IPC.typesList), set: inv(IPC.typesSet), remove: inv(IPC.typesRemove) } as KernelApi['types'],
   study: { decks: inv(IPC.studyDecks), session: inv(IPC.studySession), review: inv(IPC.studyReview), dueCount: inv(IPC.studyDueCount) } as KernelApi['study'],
   templates: { list: inv(IPC.templatesList), create: inv(IPC.templatesCreate), saveAs: inv(IPC.templatesSaveAs) } as KernelApi['templates'],
   backup: { now: inv(IPC.backupNow), status: inv(IPC.backupStatus), chooseFolder: inv(IPC.backupChooseFolder) } as KernelApi['backup'],
@@ -88,7 +89,8 @@ const api: KernelApi = {
     onToast: (cb) => on(IPC.eventToast, cb),
     onMenuCommand: (cb) => on(IPC.eventMenuCommand, cb),
     onHomeChanged: (cb) => on(IPC.eventHomeChanged, cb),
-    onLinksChanged: (cb) => on(IPC.eventLinksChanged, cb)
+    onLinksChanged: (cb) => on(IPC.eventLinksChanged, cb),
+    onTypesChanged: (cb) => on(IPC.eventTypesChanged, cb)
   }
 }
 

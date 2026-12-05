@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MessageKey } from '@shared/i18n'
 import { EDITABLE_KINDS, defaultValueFor, formatComplex, parsePropertyInput, propertyKeyError, propertyKind, type PropertyKind } from '@core/properties'
+import { mergeTagTypes, missingTypeFields, type FieldKind } from '@core/types'
 import { activeEditor } from '../editor/Editor'
 import { kernel } from '../lib/kernel'
 import { useT } from '../lib/i18n'
@@ -10,9 +11,10 @@ import { Icon } from '../assets/icons'
 type Props = Record<string, unknown>
 type Editable = Exclude<PropertyKind, 'complex'>
 
-// Sayfa özellikleri: Kernel'in tanımadığı frontmatter alanları (Obsidian / ikinci beyin) başlığın altında düzenlenir
-export function PropertiesPanel({ pageId, initial }: { pageId: string; initial: Props }) {
+// Sayfa özellikleri: Kernel'in tanımadığı frontmatter alanları + tür şemalarının eksik yer tutucu alanları
+export function PropertiesPanel({ pageId, initial, tags = [] }: { pageId: string; initial: Props; tags?: string[] }) {
   const t = useT()
+  const tagTypes = useStore((s) => s.tagTypes)
   const [props, setProps] = useState<Props>(initial)
   const [open, setOpen] = useState(true)
   const [adding, setAdding] = useState(false)
@@ -45,23 +47,50 @@ export function PropertiesPanel({ pageId, initial }: { pageId: string; initial: 
   }
 
   const keys = Object.keys(props)
-  if (!keys.length && !adding) return null
+  const schemaKindByKey = useMemo(() => {
+    const map = new Map<string, FieldKind>()
+    for (const f of mergeTagTypes(tags, tagTypes).fields) map.set(f.key, f.kind)
+    return map
+  }, [tags, tagTypes])
+  const missing = useMemo(() => missingTypeFields(tags, tagTypes, props), [tags, tagTypes, props])
+
+  if (!keys.length && !missing.length && !adding) return null
   return (
     <section className="props" data-testid="properties">
       <button className="props-title" data-testid="properties-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className={`props-caret${open ? ' open' : ''}`} aria-hidden="true">
           ▸
         </span>
-        {t('props.title')} <span className="props-count">{keys.length}</span>
+        {t('props.title')} <span className="props-count">{keys.length + missing.length}</span>
       </button>
       {open && (
         <div className="props-rows">
           {keys.map((k) => (
-            <PropertyRow key={k} name={k} value={props[k]} onSave={(v) => void save(k, v)} onRemove={() => void save(k, undefined)} />
+            <PropertyRow
+              key={k}
+              name={k}
+              value={props[k]}
+              schemaKind={schemaKindByKey.get(k)}
+              onSave={(v) => void save(k, v)}
+              onRemove={() => void save(k, undefined)}
+            />
+          ))}
+          {missing.map((f) => (
+            <PlaceholderRow
+              key={`placeholder:${f.key}`}
+              name={f.key}
+              kind={f.kind}
+              sourceTag={f.sourceTag}
+              onFill={(v) => {
+                // boş bırakılan alan diske yazılmaz; yalnızca kullanıcı bir değer girdiğinde frontmatter'a eklenir
+                if (v === null || v === undefined || (Array.isArray(v) && v.length === 0)) return
+                void save(f.key, v)
+              }}
+            />
           ))}
           {adding && (
             <AddProperty
-              existing={keys}
+              existing={[...keys, ...missing.map((f) => f.key)]}
               onCancel={() => setAdding(false)}
               onAdd={(k, kind) => {
                 setAdding(false)
@@ -80,9 +109,21 @@ export function PropertiesPanel({ pageId, initial }: { pageId: string; initial: 
   )
 }
 
-function PropertyRow({ name, value, onSave, onRemove }: { name: string; value: unknown; onSave: (v: unknown) => void; onRemove: () => void }) {
+function PropertyRow({
+  name,
+  value,
+  schemaKind,
+  onSave,
+  onRemove
+}: {
+  name: string
+  value: unknown
+  schemaKind?: FieldKind
+  onSave: (v: unknown) => void
+  onRemove: () => void
+}) {
   const t = useT()
-  const kind = propertyKind(value)
+  const kind = value === null && schemaKind ? schemaKind : propertyKind(value)
   return (
     <div className="props-row" data-testid="property-row" data-key={name}>
       <span className="props-key" title={name}>
@@ -102,6 +143,26 @@ function PropertyRow({ name, value, onSave, onRemove }: { name: string; value: u
       <button className="ghost-btn props-remove has-tip" data-testid="property-remove" data-tip={t('props.remove')} aria-label={t('props.remove')} onClick={onRemove}>
         <Icon name="close" size={12} />
       </button>
+    </div>
+  )
+}
+
+/** Tür şemasından gelen ama henüz frontmatter'a yazılmamış boş yer tutucu satırı */
+function PlaceholderRow({ name, kind, sourceTag, onFill }: { name: string; kind: FieldKind; sourceTag: string; onFill: (v: unknown) => void }) {
+  const t = useT()
+  return (
+    <div className="props-row props-placeholder" data-testid="property-placeholder" data-key={name} data-source-tag={sourceTag}>
+      <span className="props-key has-tip" title={name} data-tip={t('types.fromTag', { tag: sourceTag })}>
+        {name}
+      </span>
+      <div className="props-value">
+        {kind === 'checkbox' ? (
+          <input type="checkbox" data-testid="property-input" checked={false} onChange={(e) => onFill(e.target.checked)} />
+        ) : (
+          <ValueInput kind={kind} value={null} onSave={onFill} />
+        )}
+      </div>
+      <span className="props-placeholder-spacer" aria-hidden="true" />
     </div>
   )
 }

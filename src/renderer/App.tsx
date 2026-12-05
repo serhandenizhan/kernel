@@ -138,6 +138,7 @@ export function App() {
     // uygulama kapanırken bekleyen kaydı yap
     kernel.app.onFlushRequest(flushAll)
     const off = kernel.events.onTreeChanged(() => void useStore.getState().refreshTree())
+    const offTypes = kernel.events.onTypesChanged(() => void useStore.getState().refreshTypes())
     void kernel.notion.pendingResume().then(setPendingImport).catch(() => undefined)
     const offToast = kernel.events.onToast((m, kind) => useStore.getState().toast(m, kind))
     const offMenu = kernel.events.onMenuCommand((cmd) => {
@@ -151,6 +152,7 @@ export function App() {
     })
     return () => {
       off()
+      offTypes()
       offToast()
       offMenu()
     }

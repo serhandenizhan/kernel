@@ -1,4 +1,4 @@
-import type { Backlink, Deck, GraphData, QueryRecord, TagCount, TreeNode } from '@shared/types'
+import type { Backlink, Deck, GraphData, QueryRecord, TagCount, TaggedPage, TreeNode } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
 import { extractTasks, type TaskItem } from '@core/tasks'
@@ -167,11 +167,15 @@ export class LinkIndex {
     return out
   }
 
-  pagesWithTag(tag: string): { id: string; title: string }[] {
+  tagsOf(id: string): string[] {
+    return this.pages.get(id)?.tags ?? []
+  }
+
+  pagesWithTag(tag: string): TaggedPage[] {
     const k = foldKey(tag.replace(/^#/, ''))
     return [...this.pages]
       .filter(([, e]) => e.tags.some((t) => foldKey(t) === k))
-      .map(([id, e]) => ({ id, title: e.title }))
+      .map(([id, e]) => ({ id, title: e.title, properties: e.properties }))
       .sort((a, b) => a.title.localeCompare(b.title))
   }
 

@@ -252,7 +252,14 @@ export interface KernelApi {
   }
   tags: {
     list(): Promise<TagCount[]>
-    pages(tag: string): Promise<{ id: string; title: string }[]>
+    pages(tag: string): Promise<TaggedPage[]>
+    forPage(id: string): Promise<string[]>
+  }
+  /** etiket tür şemaları (.kernel/types.json) */
+  types: {
+    list(): Promise<TagTypeMap>
+    set(tag: string, schema: TagTypeSchema): Promise<TagTypeMap>
+    remove(tag: string): Promise<TagTypeMap>
   }
   /** kasadaki görevlerin (- [ ] / - [x]) dizini ve güvenli satır güncellemesi */
   tasks: {
@@ -323,6 +330,8 @@ export interface KernelApi {
     onHomeChanged(cb: () => void): () => void
     /** link / etiket dizini değişti (500 ms içinde birleştirilmiş) */
     onLinksChanged(cb: () => void): () => void
+    /** etiket tür şemaları (.kernel/types.json) değişti */
+    onTypesChanged(cb: () => void): () => void
     /** uygulama menüsünden gelen komut */
     onMenuCommand(cb: (cmd: 'settings' | 'toggle-sidebar' | 'toggle-toc' | 'toggle-focus' | 'palette' | 'close-tab') => void): () => void
   }
@@ -344,6 +353,29 @@ export interface TagCount {
   tag: string
   count: number
 }
+
+/** Etiket sayfasında listelenen not (özellikleriyle birlikte) */
+export interface TaggedPage {
+  id: string
+  title: string
+  properties?: Record<string, unknown>
+}
+
+/** Etiket tür alanı veri tipi (properties.ts EDITABLE_KINDS ile uyumlu) */
+export type FieldKind = 'text' | 'number' | 'checkbox' | 'list' | 'date'
+
+export interface TypeField {
+  key: string
+  kind: FieldKind
+}
+
+export interface TagTypeSchema {
+  fields: TypeField[]
+  color?: string
+  icon?: string
+}
+
+export type TagTypeMap = Record<string, TagTypeSchema>
 
 /** Kart değerlendirmesi: Tekrar / Zor / İyi / Kolay */
 export type ReviewRating = 'again' | 'hard' | 'good' | 'easy'

@@ -210,5 +210,19 @@ export const shell = {
   'diagram.failed': ['Diyagram çizilemedi', 'The diagram could not be drawn', 'Das Diagramm konnte nicht gezeichnet werden'],
   'pdf.notFound': ['PDF bulunamadı', 'PDF not found', 'PDF nicht gefunden'],
   'error.pageCrashTitle': ['Bu sayfa açılamadı', 'This page could not be displayed', 'Diese Seite konnte nicht angezeigt werden'],
-  'error.backHome': ['Ana sayfaya dön', 'Back to Home', 'Zur Startseite']
+  'error.backHome': ['Ana sayfaya dön', 'Back to Home', 'Zur Startseite'],
+  'ai.title': ['Kasaya sor', 'Ask your vault', 'Tresor fragen'],
+  'ai.close': ['Kapat', 'Close', 'Schließen'],
+  'ai.placeholder': ['Notlarınla ilgili bir soru sor…', 'Ask a question about your notes…', 'Stelle eine Frage zu deinen Notizen…'],
+  'ai.ask': ['Sor', 'Ask', 'Fragen'],
+  'ai.asking': ['Yanıtlanıyor…', 'Answering…', 'Wird beantwortet…'],
+  'ai.cancel': ['Durdur', 'Stop', 'Stopp'],
+  'ai.privacy': ['Notlarından seçilen ilgili bölümler yalnızca sen soru sorduğunda Anthropic\'e gönderilir.', 'Relevant excerpts from your notes are sent to Anthropic only when you ask a question.', 'Relevante Auszüge aus deinen Notizen werden nur dann an Anthropic gesendet, wenn du eine Frage stellst.'],
+  'ai.noKey': ['Kasaya sormak için Ayarlar\'dan bir Anthropic API anahtarı girmelisin.', 'Enter an Anthropic API key in Settings to ask your vault.', 'Gib in den Einstellungen einen Anthropic-API-Schlüssel ein, um deinen Tresor zu fragen.'],
+  'ai.openSettings': ['Ayarları aç', 'Open Settings', 'Einstellungen öffnen'],
+  'ai.sources': ['Kaynaklar', 'Sources', 'Quellen'],
+  'ai.err.noKey': ['Anthropic API anahtarı bulunamadı.', 'Anthropic API key not found.', 'Anthropic-API-Schlüssel nicht gefunden.'],
+  'ai.err.invalidKey': ['API anahtarı geçersiz görünüyor. Ayarlar\'dan kontrol et.', 'The API key looks invalid. Check it in Settings.', 'Der API-Schlüssel scheint ungültig zu sein. Prüfe ihn in den Einstellungen.'],
+  'ai.err.rateLimit': ['İstek sınırı aşıldı. Biraz sonra yeniden dene.', 'Rate limit reached. Try again later.', 'Anfragelimit erreicht. Versuche es später erneut.'],
+  'ai.err.network': ['Anthropic\'e ulaşılamadı. Bağlantını kontrol edip yeniden dene.', 'Could not reach Anthropic. Check your connection and try again.', 'Anthropic ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.']
 } as const

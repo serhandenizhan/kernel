@@ -161,6 +161,8 @@ export interface Settings {
   startView: 'home' | 'last'
   /** açılışta GitHub'daki son sürümü denetle; skipped: "Bu sürümü atla" denen sürüm */
   updates: { check: boolean; skipped: string | null }
+  /** Anthropic model kimliği */
+  aiModel: string
   /** ayar dosyası şema sürümü (göçler için) */
   schema: number
 }
@@ -177,6 +179,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'system',
   startView: 'home',
   updates: { check: true, skipped: null },
+  aiModel: 'claude-sonnet-5-5',
   schema: 3
 }
 
@@ -336,6 +339,14 @@ export interface KernelApi {
     /** yalnızca unsplash.com bağlantıları açılır */
     open(url: string): Promise<void>
   }
+  ai: {
+    /** Anthropic API anahtarı kayıtlı mı */
+    status(): Promise<{ hasKey: boolean }>
+    setKey(key: string): Promise<void>
+    ask(question: string): Promise<{ ok: true; requestId: string; sources: AiSource[] } | { ok: false; error: AiError }>
+    cancel(requestId: string): Promise<void>
+    onStream(cb: (ev: AiStreamEvent) => void): () => void
+  }
   app: {
     onFlushRequest(cb: () => Promise<boolean>): void
     /** macOS sistem dili (örn. "tr-TR") */
@@ -418,3 +429,16 @@ export interface DeckInfo {
   total: number
   due: number
 }
+
+export type AiError = 'no-key' | 'invalid-key' | 'rate-limit' | 'network' | 'empty'
+
+export interface AiSource {
+  id: string
+  title: string
+  heading: string | null
+}
+
+export type AiStreamEvent =
+  | { requestId: string; type: 'delta'; text: string }
+  | { requestId: string; type: 'done' }
+  | { requestId: string; type: 'error'; error: AiError }

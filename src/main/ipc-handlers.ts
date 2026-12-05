@@ -33,7 +33,8 @@ import { isReleaseUrl, shouldOffer } from '@core/update'
 import { checkLatestRelease, fetchLatestRelease } from './updates'
 import { installUpdate } from './update-install'
 import { fetchPhoto, searchPhotos } from './unsplash'
-import { readUnsplashKey, saveUnsplashKey } from './config'
+import { readAnthropicKey, readUnsplashKey, saveAnthropicKey, saveUnsplashKey } from './config'
+import { askVault, cancelAiRequest } from './ai'
 import { isUnsplashLink } from '@core/unsplash'
 import { devEnv, isPackagedApp } from './env'
 import { fetchBytes } from './fetch-bytes'
@@ -548,5 +549,16 @@ export function registerIpc(): void {
   h(IPC.updatesOpen, async (url: string) => {
     // yalnızca bu deponun sürüm adresleri açılır
     if (typeof url === 'string' && isReleaseUrl(url)) await shell.openExternal(url)
+  })
+  // Kasaya sor (Anthropic anahtarı userData/config.json'da; kasaya ve depoya girmez)
+  h(IPC.aiStatus, async () => ({ hasKey: !!(await readAnthropicKey()) }))
+  h(IPC.aiSetKey, (key: string) => saveAnthropicKey(typeof key === 'string' ? key : ''))
+  h(IPC.aiAsk, async (question: string) => {
+    const vault = requireVault()
+    const [apiKey, settings] = await Promise.all([readAnthropicKey(), readSettings(vault.root)])
+    return askVault(vault, apiKey, settings.aiModel, typeof question === 'string' ? question : '', (ev) => broadcast(IPC.aiStream, ev))
+  })
+  h(IPC.aiCancel, (requestId: string) => {
+    if (typeof requestId === 'string') cancelAiRequest(requestId)
   })
 }

@@ -68,6 +68,13 @@ const api: KernelApi = {
     pick: inv(IPC.unsplashPick),
     open: inv(IPC.unsplashOpen)
   } as KernelApi['unsplash'],
+  ai: {
+    status: inv(IPC.aiStatus),
+    setKey: inv(IPC.aiSetKey),
+    ask: inv(IPC.aiAsk),
+    cancel: inv(IPC.aiCancel),
+    onStream: (cb: (ev: never) => void) => on(IPC.aiStream, cb)
+  } as KernelApi['ai'],
   updates: {
     check: inv(IPC.updatesCheck),
     open: inv(IPC.updatesOpen),

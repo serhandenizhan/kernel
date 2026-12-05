@@ -152,6 +152,8 @@ export function SettingsDialog() {
 
         <NotionSection />
 
+        <AiSection />
+
         <section>
           <h4>{t('settings.vault')}</h4>
           <div className="setting-path">{vaultPath}</div>
@@ -379,6 +381,87 @@ function NotionSection() {
       >
         {t('settings.notion.disconnect')}
       </button>
+    </section>
+  )
+}
+
+function AiSection() {
+  const t = useT()
+  const model = useStore((s) => s.settings.aiModel)
+  const [hasKey, setHasKey] = useState(false)
+  const [keyDraft, setKeyDraft] = useState('')
+  const [modelDraft, setModelDraft] = useState(model)
+
+  useEffect(() => {
+    void kernel.ai.status().then((s) => setHasKey(s.hasKey))
+  }, [])
+
+  useEffect(() => {
+    setModelDraft(model)
+  }, [model])
+
+  return (
+    <section>
+      <h4>{t('settings.ai')}</h4>
+      <div className="setting-stack">
+        <span>{t('settings.ai.keyLabel')}</span>
+        <div className="setting-actions">
+          <input
+            type="password"
+            className="picker-search"
+            data-testid="setting-ai-key"
+            spellCheck={false}
+            autoComplete="off"
+            placeholder={hasKey ? t('settings.ai.keySaved') : t('settings.ai.keyPlaceholder')}
+            value={keyDraft}
+            onChange={(e) => setKeyDraft(e.target.value)}
+          />
+          <button
+            className="btn small"
+            data-testid="setting-ai-key-save"
+            disabled={!keyDraft.trim()}
+            onClick={async () => {
+              await kernel.ai.setKey(keyDraft)
+              setHasKey(true)
+              setKeyDraft('')
+            }}
+          >
+            {t('settings.ai.saveKey')}
+          </button>
+          {hasKey && (
+            <button
+              className="btn small"
+              data-testid="setting-ai-key-clear"
+              onClick={async () => {
+                await kernel.ai.setKey('')
+                setHasKey(false)
+              }}
+            >
+              {t('settings.ai.clearKey')}
+            </button>
+          )}
+        </div>
+        {hasKey && (
+          <span className="setting-hint" data-testid="setting-ai-key-status">
+            {t('settings.ai.keySaved')}
+          </span>
+        )}
+      </div>
+      <div className="setting-row">
+        <span>{t('settings.ai.model')}</span>
+        <input
+          type="text"
+          className="picker-search"
+          data-testid="setting-ai-model"
+          spellCheck={false}
+          value={modelDraft}
+          onChange={(e) => {
+            setModelDraft(e.target.value)
+            if (e.target.value.trim()) void useStore.getState().setSettings({ aiModel: e.target.value.trim() })
+          }}
+        />
+      </div>
+      <p className="setting-hint">{t('settings.ai.hint')}</p>
     </section>
   )
 }

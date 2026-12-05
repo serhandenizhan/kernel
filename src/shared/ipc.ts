@@ -80,5 +80,10 @@ export const IPC = {
   updatesCheckNow: 'updates:check-now',
   updatesProgress: 'updates:progress',
   viewsRows: 'views:rows',
-  viewsCreateNote: 'views:create-note'
+  viewsCreateNote: 'views:create-note',
+  aiStatus: 'ai:status',
+  aiSetKey: 'ai:set-key',
+  aiAsk: 'ai:ask',
+  aiCancel: 'ai:cancel',
+  aiStream: 'ai:stream'
 } as const

@@ -86,6 +86,7 @@ export const guide = {
   'sc.undoPaste': ['Yapıştırmadan hemen sonra: ham metne dön', 'Right after pasting: back to raw text', 'Direkt nach dem Einfügen: zurück zum Rohtext'],
   'sc.rawPaste': ['Ham metin olarak yapıştır', 'Paste as raw text', 'Als Rohtext einfügen'],
   'sc.palette': ['Komut paleti', 'Command palette', 'Befehlspalette'],
+  'sc.slides': ['Sunum başlat (--- ile slaytlara bölünür)', 'Start presentation (split into slides by ---)', 'Präsentation starten (Folien durch --- getrennt)'],
   'sc.focus': ['Odak modu', 'Focus mode', 'Fokusmodus'],
   'sc.newTab': ['Yeni sekme', 'New tab', 'Neuer Tab'],
   'sc.closeTab': ['Sekmeyi kapat', 'Close tab', 'Tab schließen'],

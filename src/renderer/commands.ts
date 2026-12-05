@@ -31,6 +31,7 @@ export const COMMANDS: Command[] = [
   { id: 'graph', label: 'cmd.graph', run: () => s().openGraph(null) },
   { id: 'local-graph', label: 'cmd.localGraph', enabled: hasPage, run: () => s().openGraph(s().currentId) },
   { id: 'export', label: 'cmd.export', keys: '⌘E', enabled: hasPage, run: () => s().setOverlay('export') },
+  { id: 'slides', label: 'cmd.slides', keys: '⌘⌥P', enabled: hasPage, run: () => s().setOverlay('slides') },
   { id: 'focus', label: 'sc.focus', keys: '⌘⇧F', run: () => s().toggleFocus() },
   { id: 'sidebar', label: 'sc.sidebar', keys: '⌘\\', run: () => s().toggleSidebar() },
   { id: 'toc', label: 'sc.toc', keys: '⌘⇧T', run: () => s().toggleToc() },

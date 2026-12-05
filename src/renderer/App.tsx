@@ -27,6 +27,7 @@ import { TagPage } from './shell/TagPage'
 import { GraphView } from './graph/GraphView'
 import { StudyPage } from './study/StudyPage'
 import { TasksPage } from './tasks/TasksPage'
+import { SlideShow } from './slides/SlideShow'
 import { ErrorBoundary, PageCrashFallback } from './shell/ErrorBoundary'
 
 function useTheme() {
@@ -88,7 +89,11 @@ function useShortcuts() {
       } else if (k === 'w' && !e.shiftKey) {
         e.preventDefault()
         closeTabOrWindow()
-      } else if (k === 'p' && !e.shiftKey) {
+      } else if (e.code === 'KeyP' && e.altKey && !e.shiftKey) {
+        // sunum modu (macOS'ta Alt+P 'π' üretir: e.code ile bakılır)
+        e.preventDefault()
+        if (s.view === 'page' && s.currentId) s.setOverlay(s.overlay === 'slides' ? null : 'slides')
+      } else if (k === 'p' && !e.shiftKey && !e.altKey) {
         e.preventDefault()
         s.setOverlay(s.overlay === 'palette' ? null : 'palette')
       } else if (k === 'f' && !e.shiftKey && !e.altKey) {
@@ -214,6 +219,7 @@ export function App() {
       {overlay === 'palette' && <CommandPalette />}
       {overlay === 'settings' && <SettingsDialog />}
       {overlay === 'export' && <ExportDialog />}
+      {overlay === 'slides' && <SlideShow />}
       {overlay === 'history' && <HistoryPanel />}
       {overlay === 'notion' && <ImportWizard resume={resumeImport} />}
       {pendingImport && overlay !== 'notion' && (

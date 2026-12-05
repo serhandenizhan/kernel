@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { splitFrontmatter, joinFrontmatter } from '../../../../src/main/vault/frontmatter'
+import { splitFrontmatter, joinFrontmatter, patchFrontmatter } from '../../../../src/main/vault/frontmatter'
 
 const c = '2026-11-04T10:00:00.000Z'
 const u = '2026-11-04T11:00:00.000Z'
@@ -21,6 +21,26 @@ describe('frontmatter', () => {
   })
   it('bilinmeyen alanlar bilinenlerden sonra yazılır', () => {
     expect(joinFrontmatter({ id: 'X', created: c, updated: u }, '', { aliases: ['a'], date: '2024' })).toBe(`---\nid: X\ncreated: ${c}\nupdated: ${u}\naliases:\n  - a\ndate: "2024"\n---\n`)
+  })
+})
+
+describe('patchFrontmatter: başka araçların YAML biçimi korunur', () => {
+  const original = '---\n# şablon açıklaması\ntitle:\nfacts:\n  rol:\naliases: [a, b]\nvisibility: internal\n---\neski gövde\n'
+
+  it('yorum, boş değer, satır içi liste ve alan sırası bozulmaz; Kernel alanları eklenir', () => {
+    const t = patchFrontmatter(original, { id: 'X', created: c, updated: u }, 'yeni gövde\n')
+    expect(t).toBe(`---\n# şablon açıklaması\ntitle:\nfacts:\n  rol:\naliases: [ a, b ]\nvisibility: internal\nid: X\ncreated: ${c}\nupdated: ${u}\n---\nyeni gövde\n`)
+  })
+  it('var olan Kernel alanı yerinde güncellenir', () => {
+    const t = patchFrontmatter(`---\nid: X\nupdated: ${c}\n# not\nkind: person\n---\n`, { id: 'X', created: c, updated: u }, '')
+    expect(t).toBe(`---\nid: X\nupdated: ${u}\n# not\nkind: person\ncreated: ${c}\n---\n`)
+  })
+  it('meta da olmayan Kernel alanı (kaldırılan kapak) silinir, diğerleri kalır', () => {
+    const t = patchFrontmatter('---\ncover: kernel:teal\nkind: x\n---\n', { id: 'X', created: c, updated: u }, '')
+    expect(splitFrontmatter(t).meta).toEqual({ kind: 'x', id: 'X', created: c, updated: u })
+  })
+  it('frontmatter yoksa joinFrontmatter gibi davranır', () => {
+    expect(patchFrontmatter('düz metin', { id: 'X', created: c, updated: u }, 'b')).toBe(joinFrontmatter({ id: 'X', created: c, updated: u }, 'b'))
   })
 })
 

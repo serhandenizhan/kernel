@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { ulid } from 'ulid'
 import type { PageData, PageMeta, TreeNode, PageSummary } from '@shared/types'
-import { extraKeys, joinFrontmatter, splitFrontmatter } from './frontmatter'
+import { joinFrontmatter, patchFrontmatter, splitFrontmatter } from './frontmatter'
 import { foldKey, sanitizeTitle, uniqueName } from './names'
 import { writeAtomic } from './atomic'
 import { loadOrder, saveOrder, type Order } from './order'
@@ -148,7 +148,7 @@ export class Vault {
     const st = await stat(file)
     const full = this.normalizeMeta(meta, st)
     full.id = ulid()
-    await this.writeFile(file, joinFrontmatter(full, body, extraKeys(meta)))
+    await this.writeFile(file, patchFrontmatter(text, full, body))
     return full.id
   }
 
@@ -272,11 +272,11 @@ export class Vault {
   async write(id: string, input: { markdown: string; meta: PageMeta }): Promise<{ updated: string }> {
     const abs = this.pathOf(id)
     const current = await readFile(abs, 'utf8')
-    const { meta, error } = splitFrontmatter(current)
+    const { error } = splitFrontmatter(current)
     if (error || current.includes('\u0000')) throw new Error(mainT('err.readOnly'))
     const updated = new Date().toISOString()
-    // Kernel'in tanımadığı alanlar (Obsidian vb.) korunur
-    await this.writeFile(abs, joinFrontmatter({ ...input.meta, id, updated }, input.markdown, extraKeys(meta)))
+    // Kernel'in tanımadığı alanlar ve YAML biçimi (yorumlar, boş değerler) korunur
+    await this.writeFile(abs, patchFrontmatter(current, { ...input.meta, id, updated }, input.markdown))
     return { updated }
   }
 

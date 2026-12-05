@@ -4,7 +4,8 @@ import { kernel } from './lib/kernel'
 import { Sidebar } from './shell/Sidebar'
 import { VaultPicker } from './shell/VaultPicker'
 import { Toasts } from './shell/Toasts'
-import { modKey } from './lib/platform'
+import { modKey, isMac } from './lib/platform'
+import { isSlideShortcut } from '@core/keys'
 import { UpdatePrompt } from './shell/UpdatePrompt'
 import { PageView } from './shell/PageView'
 import { SearchPalette } from './shell/SearchPalette'
@@ -61,6 +62,13 @@ function closeTabOrWindow() {
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // sunum modu modKey'den önce bakılır: Windows'ta Ctrl+Alt, AltGr sayılıp elenir
+      if (isSlideShortcut(e, isMac)) {
+        e.preventDefault()
+        const st = useStore.getState()
+        if (st.view === 'page' && st.currentId) st.setOverlay(st.overlay === 'slides' ? null : 'slides')
+        return
+      }
       if (!modKey(e)) return
       const s = useStore.getState()
       const k = e.key.toLowerCase()
@@ -91,10 +99,6 @@ function useShortcuts() {
       } else if (k === 'w' && !e.shiftKey) {
         e.preventDefault()
         closeTabOrWindow()
-      } else if (e.code === 'KeyP' && e.altKey && !e.shiftKey) {
-        // sunum modu (macOS'ta Alt+P 'π' üretir: e.code ile bakılır)
-        e.preventDefault()
-        if (s.view === 'page' && s.currentId) s.setOverlay(s.overlay === 'slides' ? null : 'slides')
       } else if (k === 'p' && !e.shiftKey && !e.altKey) {
         e.preventDefault()
         s.setOverlay(s.overlay === 'palette' ? null : 'palette')

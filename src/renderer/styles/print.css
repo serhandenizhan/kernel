@@ -142,3 +142,12 @@ html.printing .page-surface {
   font-size: 9px;
   text-align: right;
 }
+
+/* sunum çıktısı: slayt başına bir yatay sayfa, büyük yazı */
+.print-slides .print-body .ProseMirror {
+  font-size: 18px;
+}
+.print-slides .print-body img {
+  max-height: 120mm;
+  object-fit: contain;
+}

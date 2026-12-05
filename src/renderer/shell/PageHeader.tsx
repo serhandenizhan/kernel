@@ -145,6 +145,15 @@ export function PageHeader({ initialMeta, types = [] }: { initialMeta: PageMeta;
             <Icon name="list" size={16} />
           </button>
           <button
+            className="ghost-btn has-tip"
+            data-testid="start-slides"
+            data-tip={tNow('cmd.slides')}
+            aria-label={tNow('cmd.slides')}
+            onClick={() => useStore.getState().setOverlay('slides')}
+          >
+            ▶
+          </button>
+          <button
             className={`ghost-btn has-tip pin-btn${pinned ? ' on' : ''}`}
             data-testid="pin-toggle"
             data-tip={pinned ? tNow('header.unpin') : tNow('header.pin')}

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { launch, tmpVault } from './helpers/app'
 
@@ -35,5 +35,26 @@ test('sunum: 3 slayt, tuşlarla gezinme, sayaç ve Esc ile çıkış', async () 
 
   await win.keyboard.press('Escape')
   await expect(win.getByTestId('slideshow')).toHaveCount(0)
+  await app.close()
+})
+
+test('sunum: sayfa düğmesi, konuşmacı notu, taşan slaytta kaydırma, grafik ve formül, PDF', async () => {
+  const vault = tmpVault()
+  const long = Array.from({ length: 40 }, (_, i) => `satır ${i}`).join('\n\n')
+  const chart = '```chart\n{"type":"bar","labels":["a","b"],"series":[{"name":"s","data":[1,2]}]}\n```'
+  writeFileSync(join(vault, 'Ders.md'), `$$\nx^2\n$$\n\n${chart}\n\nNote: gizli not\n\n---\n\n${long}\n`)
+  const out = tmpVault()
+  const { app, win } = await launch(vault, { KERNEL_TEST_PDF_DIR: out })
+  await win.getByTestId('tree-row').filter({ hasText: 'Ders' }).click()
+  await win.getByTestId('start-slides').click()
+  await expect(win.locator('.slide-content .katex')).toBeVisible()
+  await expect(win.locator('.slide-content svg [class*="kc-"]').first()).toBeAttached()
+  await win.keyboard.press('n')
+  await expect(win.getByTestId('slide-notes')).toHaveText('gizli not')
+  await win.keyboard.press('ArrowRight')
+  await win.keyboard.press('ArrowDown')
+  await expect.poll(() => win.getByTestId('slide-stage').evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  await win.getByTestId('slide-pdf').click()
+  await expect.poll(() => existsSync(join(out, 'Ders.pdf')), { timeout: 20000 }).toBe(true)
   await app.close()
 })

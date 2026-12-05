@@ -1648,7 +1648,7 @@ mark[data-color='gray'] { --hl: #e3e8ec; }
 .slide-stage {
   width: min(1200px, 88vw);
   max-height: 88vh;
-  overflow: hidden;
+  overflow: auto;
   font-size: clamp(22px, 2.4vw, 40px);
 }
 .slide-content .ProseMirror {
@@ -2134,4 +2134,32 @@ mark[data-color='gray'] { --hl: #e3e8ec; }
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+
+.slide-tools {
+  position: absolute;
+  left: 20px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  opacity: 0.55;
+}
+.slide-tools:hover {
+  opacity: 1;
+}
+.slide-notes {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 52px;
+  max-height: 24vh;
+  overflow: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--hover);
+  white-space: pre-wrap;
+  font-size: 15px;
+  user-select: text;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { markdownToDoc } from '@core/markdown/parse'
 import { splitSlides, type Slide } from '@core/slides'
@@ -20,6 +20,8 @@ export function SlideShow() {
   const id = useStore((s) => s.currentId)
   const [slides, setSlides] = useState<Slide[] | null>(null)
   const [index, setIndex] = useState(0)
+  const [showNotes, setShowNotes] = useState(false)
+  const stage = useRef<HTMLDivElement>(null)
 
   const exit = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
@@ -42,6 +44,22 @@ export function SlideShow() {
 
   const count = slides?.length ?? 0
 
+  const exportPdf = async () => {
+    if (!id) return
+    const theme = document.documentElement.dataset['theme'] === 'dark' ? 'dark' : 'light'
+    try {
+      const res = await kernel.pdf.export(id, { pageSize: 'A4', margin: 'normal', showCover: false, pageNumbers: true, includeSubpages: false, theme, slides: true })
+      if ('filePath' in res) useStore.getState().toast(t('slides.exported'))
+    } catch {
+      useStore.getState().toast(t('slides.exportError'), 'error')
+    }
+  }
+
+  // yeni slayt en üstten başlar
+  useEffect(() => {
+    stage.current?.scrollTo(0, 0)
+  }, [index])
+
   useEffect(() => {
     const go = (i: number) => setIndex(Math.max(0, Math.min(count - 1, i)))
     const onKey = (e: KeyboardEvent) => {
@@ -52,6 +70,9 @@ export function SlideShow() {
       else if (k === 'ArrowLeft' || k === 'PageUp') setIndex((i) => Math.max(0, i - 1))
       else if (k === 'Home') go(0)
       else if (k === 'End') go(count - 1)
+      else if (k === 'ArrowDown') stage.current?.scrollBy(0, 120)
+      else if (k === 'ArrowUp') stage.current?.scrollBy(0, -120)
+      else if (k === 'n' || k === 'N') setShowNotes((v) => !v)
       else if (k === 'Escape') exit()
       else if (k === 'f' || k === 'F') {
         if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
@@ -68,7 +89,7 @@ export function SlideShow() {
   }, [count, exit])
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('a, button')) return
+    if ((e.target as HTMLElement).closest('a, button, .slide-notes')) return
     const rect = e.currentTarget.getBoundingClientRect()
     if (e.clientX - rect.left < rect.width / 2) setIndex((i) => Math.max(0, i - 1))
     else setIndex((i) => Math.min(count - 1, i + 1))
@@ -80,9 +101,22 @@ export function SlideShow() {
       <button className="slide-exit ghost-btn" data-testid="slide-exit" aria-label={t('slides.exit')} onClick={(e) => (e.stopPropagation(), exit())}>
         ×
       </button>
-      <div className="slide-stage">
+      <div ref={stage} className="slide-stage" data-testid="slide-stage">
         {slides && count === 0 && <p className="slide-empty">{t('slides.empty')}</p>}
         {slide && <SlideBody markdown={slide.markdown} />}
+      </div>
+      {showNotes && slide && (
+        <aside className="slide-notes" data-testid="slide-notes">
+          {slide.notes || t('slides.noNotes')}
+        </aside>
+      )}
+      <div className="slide-tools">
+        <button className="ghost-btn" data-testid="slide-notes-toggle" aria-pressed={showNotes} onClick={(e) => (e.stopPropagation(), setShowNotes((v) => !v))}>
+          {t('slides.notes')}
+        </button>
+        <button className="ghost-btn" data-testid="slide-pdf" disabled={!count} onClick={(e) => (e.stopPropagation(), void exportPdf())}>
+          PDF
+        </button>
       </div>
       {count > 0 && (
         <div className="slide-counter" data-testid="slide-counter">

@@ -133,6 +133,8 @@ export interface PdfOptions {
   pageNumbers: boolean
   includeSubpages: boolean
   theme: 'light' | 'dark'
+  /** her slayt ayrı bir yatay sayfa (sunum dışa aktarımı) */
+  slides?: boolean
 }
 
 export interface PasteSettings {

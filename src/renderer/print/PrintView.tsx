@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import type { PageData, PdfOptions } from '@shared/types'
 import { markdownToDoc } from '@core/markdown/parse'
+import { splitSlides } from '@core/slides'
 import { kernel } from '../lib/kernel'
 import { buildExtensions } from '../editor/extensions'
 import { getHighlighter } from '../lib/shiki'
@@ -100,8 +101,12 @@ export function PrintView() {
     })()
   }, [ids, opts.theme])
 
+  // sunum dışa aktarımında her slayt kendi baskı bölümüdür
+  const slides = useMemo(() => (opts.slides && pages ? pages.flatMap((p) => splitSlides(p.markdown)) : null), [opts.slides, pages])
+  const expected = slides ? slides.length : (pages?.length ?? 0)
+
   useEffect(() => {
-    if (!pages || readyCount < pages.length) return
+    if (!pages || readyCount < expected) return
     void (async () => {
       await nextFrame()
       await waitForImages()
@@ -113,11 +118,24 @@ export function PrintView() {
       await nextFrame()
       window.kernelPrintReady = true
     })()
-  }, [pages, readyCount])
+  }, [pages, readyCount, expected])
 
   const onReady = useMemo(() => () => setReadyCount((n) => n + 1), [])
 
   if (!pages) return null
+  if (slides) {
+    return (
+      <div className="print-root print-slides">
+        {slides.map((s, i) => (
+          <section key={i} className={`print-page${i > 0 ? ' new-page' : ''}`}>
+            <div className="kernel-editor print-body">
+              <PrintDoc markdown={s.markdown} onReady={onReady} />
+            </div>
+          </section>
+        ))}
+      </div>
+    )
+  }
   return (
     <div className="print-root">
       {pages.map((p, i) => {

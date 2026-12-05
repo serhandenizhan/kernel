@@ -66,6 +66,7 @@ export async function exportPdf(vault: Vault, id: string, options: PdfOptions, s
     const margin = MARGINS[options.margin]
     const pdf = await win.webContents.printToPDF({
       pageSize: options.pageSize,
+      landscape: !!options.slides,
       printBackground: true,
       generateDocumentOutline: true,
       generateTaggedPDF: true,

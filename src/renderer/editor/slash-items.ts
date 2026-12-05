@@ -124,7 +124,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   {
     id: 'query',
     get label() { return tNow('slash.query') },
-    keywords: ['sorgu', 'query', 'dataview', 'liste', 'tablo', 'filtre'],
+    keywords: ['sorgu', 'query', 'dataview', 'filtre'],
     icon: '⌕',
     run: (e) => {
       queryFocus.pending = true

@@ -11,6 +11,7 @@ import { charts } from './charts'
 import { tasksMessages } from './tasks'
 import { query } from './query'
 import { views } from './views'
+import { canvas } from './canvas'
 
 // Tüm bölümler: her anahtar [Türkçe, English, Deutsch] üçlüsü (eksik dil yapısal olarak imkânsız)
 export const MESSAGES = {
@@ -26,5 +27,6 @@ export const MESSAGES = {
   ...charts,
   ...tasksMessages,
   ...query,
-  ...views
+  ...views,
+  ...canvas
 } as const

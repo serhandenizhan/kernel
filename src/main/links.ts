@@ -4,6 +4,7 @@ import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/link
 import { extractTasks, type TaskItem } from '@core/tasks'
 import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
 import { foldKey } from '@core/fold'
+import { canvasNoteRefs, parseCanvas } from '@core/canvas'
 import type { Vault } from './vault/vault'
 import { log } from './log'
 import { readFile } from 'node:fs/promises'
@@ -72,6 +73,20 @@ export class LinkIndex {
 
   private async read(vault: Vault, id: string): Promise<Entry | null> {
     try {
+      if (id.startsWith('canvas:')) {
+        const c = await vault.readCanvas(id)
+        const parsed = parseCanvas(c.raw)
+        const refs = parsed ? canvasNoteRefs(parsed) : []
+        return {
+          title: c.title,
+          path: c.path,
+          links: refs.map((target) => ({ target, label: null, line: c.title, embed: false })),
+          tags: [],
+          cards: [],
+          tasks: [],
+          properties: {}
+        }
+      }
       const p = await vault.read(id)
       return {
         title: p.title,
@@ -103,6 +118,8 @@ export class LinkIndex {
   rows(): ViewRow[] {
     const out: ViewRow[] = []
     for (const [id, e] of this.pages) {
+      // tuvaller not değildir: görünüm ve sorgularda satır olmaz
+      if (id.startsWith('canvas:')) continue
       out.push({
         id,
         title: e.title,
@@ -203,6 +220,8 @@ export class LinkIndex {
     }
     const out: QueryRecord[] = []
     for (const [id, e] of this.pages) {
+      // tuvaller not değildir: görünüm ve sorgularda satır olmaz
+      if (id.startsWith('canvas:')) continue
       const linkSet = new Set<string>()
       for (const l of e.links) {
         const resolved = this.resolve(l.target)
@@ -270,6 +289,7 @@ export async function rewriteLinksAfterRelocate(vault: Vault, id: string, oldTre
   }
   const changed: string[] = []
   for (const n of all) {
+    if (n.kind === 'canvas') continue
     try {
       const p = await vault.read(n.id)
       if (p.readOnly) continue

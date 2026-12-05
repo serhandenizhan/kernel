@@ -246,7 +246,12 @@ export function registerIpc(): void {
     const vault = requireVault()
     const before = await vault.tree()
     const node = await vault.rename(id, title)
-    await relinkAfter(vault, id, before)
+    if (id.startsWith('canvas:')) {
+      void search?.build(vault)
+      void links?.build(vault).then(notifyLinks)
+    } else {
+      await relinkAfter(vault, id, before)
+    }
     notifyHome()
     return node
   })
@@ -254,7 +259,12 @@ export function registerIpc(): void {
     const vault = requireVault()
     const before = await vault.tree()
     await vault.move(id, parentId, index)
-    await relinkAfter(vault, id, before)
+    if (id.startsWith('canvas:')) {
+      void search?.build(vault)
+      void links?.build(vault).then(notifyLinks)
+    } else {
+      await relinkAfter(vault, id, before)
+    }
     notifyHome()
   })
   h(IPC.pagesTrash, async (id: string) => {
@@ -264,6 +274,23 @@ export function registerIpc(): void {
     recentIds = recentIds.filter((x) => x !== id)
     await new PinStore(requireVault().root).remove(id).catch((e) => log.warn('Sabitleme kaldırılamadı', e))
     notifyHome()
+  })
+  h(IPC.canvasCreate, async (parentId: string | null, title?: string) => {
+    const node = await requireVault().createCanvas(parentId, title)
+    void search?.update(requireVault(), node.id)
+    void links?.update(requireVault(), node.id).then(notifyLinks)
+    return node
+  })
+  h(IPC.canvasRead, async (id: string) => {
+    const data = await requireVault().readCanvas(id)
+    void touchRecent(id)
+    return data
+  })
+  h(IPC.canvasWrite, async (id: string, raw: string) => {
+    const vault = requireVault()
+    await vault.writeCanvas(id, raw)
+    void search?.update(vault, id)
+    void links?.update(vault, id).then(notifyLinks)
   })
 
   h(IPC.linksBacklinks, (id: string) => links?.backlinks(id) ?? [])

@@ -1,4 +1,4 @@
-import type { Backlink, Deck, GraphData, TagCount, TreeNode } from '@shared/types'
+import type { Backlink, Deck, GraphData, QueryRecord, TagCount, TreeNode } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
 import { extractTasks, type TaskItem } from '@core/tasks'
@@ -15,6 +15,9 @@ interface Entry {
   tags: string[]
   cards: Card[]
   tasks: TaskItem[]
+  properties: Record<string, unknown>
+  created?: string
+  updated?: string
 }
 
 function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
@@ -44,6 +47,7 @@ export class LinkIndex {
   async whenReady(): Promise<void> {
     if (!this.built && this.firstBuild) await this.firstBuild
   }
+
 
   private async doBuild(vault: Vault): Promise<void> {
     // yeni dizin ayrı kurulur, bitince eskisiyle değiştirilir: tarama sürerken geri bağlantı / graf boş görünmez
@@ -75,7 +79,10 @@ export class LinkIndex {
         links: extractLinks(p.markdown),
         tags: extractTags(p.markdown, p.meta.tags),
         cards: extractCards(id, p.markdown),
-        tasks: extractTasks(id, p.title, p.markdown)
+        tasks: extractTasks(id, p.title, p.markdown),
+        properties: p.properties ?? {},
+        created: p.meta.created,
+        updated: p.meta.updated
       }
     } catch (e) {
       log.warn('Link dizinine eklenemedi', e instanceof Error ? e.message : 'bilinmeyen')
@@ -166,6 +173,37 @@ export class LinkIndex {
       .filter(([, e]) => e.tags.some((t) => foldKey(t) === k))
       .map(([id, e]) => ({ id, title: e.title }))
       .sort((a, b) => a.title.localeCompare(b.title))
+  }
+
+  /** Sorgu bloğu için tüm not kayıtlarını (özellikler, etiketler, tarihler ve çözümlenmiş linklerle) döndürür */
+  queryRecords(): QueryRecord[] {
+    const aliasMap = new Map<string, string[]>()
+    for (const n of flatten(this.tree)) {
+      if (n.aliases?.length) aliasMap.set(n.id, n.aliases)
+    }
+    const out: QueryRecord[] = []
+    for (const [id, e] of this.pages) {
+      const linkSet = new Set<string>()
+      for (const l of e.links) {
+        const resolved = this.resolve(l.target)
+        if (resolved && resolved !== id) linkSet.add(resolved)
+        const raw = splitWikiTarget(l.target).page
+        if (raw && resolved !== id) linkSet.add(raw)
+      }
+      const aliases = aliasMap.get(id)
+      out.push({
+        id,
+        title: e.title,
+        path: e.path,
+        tags: e.tags,
+        properties: e.properties,
+        created: e.created,
+        updated: e.updated,
+        links: [...linkSet],
+        ...(aliases ? { aliases } : {})
+      })
+    }
+    return out
   }
 }
 

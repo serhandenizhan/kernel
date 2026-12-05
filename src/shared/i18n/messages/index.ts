@@ -9,6 +9,7 @@ import { main } from './main'
 import { home } from './home'
 import { charts } from './charts'
 import { tasksMessages } from './tasks'
+import { query } from './query'
 
 // Tüm bölümler: her anahtar [Türkçe, English, Deutsch] üçlüsü (eksik dil yapısal olarak imkânsız)
 export const MESSAGES = {
@@ -22,5 +23,6 @@ export const MESSAGES = {
   ...main,
   ...home,
   ...charts,
-  ...tasksMessages
+  ...tasksMessages,
+  ...query
 } as const

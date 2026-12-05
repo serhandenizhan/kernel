@@ -55,6 +55,7 @@ export const IPC = {
   tagsPages: 'tags:pages',
   tasksList: 'tasks:list',
   tasksToggle: 'tasks:toggle',
+  queryRecords: 'query:records',
   eventLinksChanged: 'event:links-changed',
   studyDecks: 'study:decks',
   studySession: 'study:session',

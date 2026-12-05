@@ -4,6 +4,7 @@ import { looksLikeMermaid } from '@core/smart-paste/language'
 import { getLoadedHighlighter, HIGHLIGHT_LANGUAGES, THEMES } from '../../lib/shiki'
 import { MermaidPreview } from './MermaidView'
 import { ChartBlockView, StaticChart } from './ChartBlock'
+import { isQueryLanguage, QueryBlockView, StaticQueryBlock } from './QueryBlock'
 import { parseChart } from '@core/charts/spec'
 import { LanguagePicker, languageLabel as label } from './LanguagePicker'
 import { tNow } from '../../lib/i18n'
@@ -17,6 +18,14 @@ function StaticCode({ code, language }: { code: string; language: string }) {
     return (
       <NodeViewWrapper className="code-block static chart-wrap">
         <StaticChart spec={chart.spec} />
+        <NodeViewContent<'code'> as="code" style={{ display: 'none' }} />
+      </NodeViewWrapper>
+    )
+  }
+  if (isQueryLanguage(language)) {
+    return (
+      <NodeViewWrapper className="code-block static query-wrap" data-language={language}>
+        <StaticQueryBlock code={code} language={language} />
         <NodeViewContent<'code'> as="code" style={{ display: 'none' }} />
       </NodeViewWrapper>
     )
@@ -74,6 +83,23 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
             <NodeViewContent<'code'> as="code" />
           </pre>
         </ChartBlockView>
+      </NodeViewWrapper>
+    )
+  }
+  // ```query / ```dataview / ```dataviewjs: canlı not sorgusu
+  if (isQueryLanguage(language)) {
+    return (
+      <NodeViewWrapper className="code-block query-wrap" data-language={language}>
+        <QueryBlockView
+          code={node.textContent}
+          language={language}
+          editable={editor.isEditable}
+          onLanguageChange={(v) => updateAttributes({ language: v })}
+        >
+          <pre>
+            <NodeViewContent<'code'> as="code" />
+          </pre>
+        </QueryBlockView>
       </NodeViewWrapper>
     )
   }

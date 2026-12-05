@@ -2,6 +2,8 @@
 import type { TaskGroup, TaskGroupKey, TaskItem, TaskPriority } from '../core/tasks'
 
 export type { TaskGroup, TaskGroupKey, TaskItem, TaskPriority }
+import type { QueryRecord } from '@core/query/types'
+export type { QueryRecord }
 
 export interface PageMeta {
   id: string
@@ -256,6 +258,10 @@ export interface KernelApi {
   tasks: {
     list(): Promise<TaskItem[]>
     toggle(noteId: string, line: number, expectedRaw: string): Promise<{ ok: boolean }>
+  }
+  /** sorgu bloğu için tüm not kayıtları */
+  query: {
+    records(): Promise<QueryRecord[]>
   }
   /** ana sayfa verisi (spec §18.2) */
   home: { data(): Promise<HomeData> }

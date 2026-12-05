@@ -29,6 +29,7 @@ interface Option {
 const OPTIONS: Option[] = [
   { value: null, get label() { return tNow('code.plain') } },
   { value: 'mermaid', label: 'Mermaid', get hint() { return tNow('code.diagram') } },
+  { value: 'query', label: 'Query', get hint() { return tNow('code.query') } },
   ...[...SUPPORTED_LANGUAGES].sort((a, b) => languageLabel(a).localeCompare(languageLabel(b), 'tr')).map((l) => ({ value: l, label: languageLabel(l) }))
 ]
 
@@ -115,7 +116,7 @@ export function LanguagePicker({ value, disabled, onChange }: { value: string | 
     e.stopPropagation()
   }
 
-  const current = value ? (value === 'mermaid' ? 'Mermaid' : languageLabel(value)) : tNow('code.plain')
+  const current = value ? (value === 'mermaid' ? 'Mermaid' : value === 'query' ? 'Query' : languageLabel(value)) : tNow('code.plain')
 
   return (
     <>

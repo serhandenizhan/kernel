@@ -1,0 +1,28 @@
+// Sorgu bloğu (```query / ```dataview): [Türkçe, English, Deutsch]
+export const query = {
+  'slash.query': ['Sorgu', 'Query', 'Abfrage'],
+  'code.query': ['Sorgu', 'Query', 'Abfrage'],
+  'query.label': ['Sorgu', 'Query', 'Abfrage'],
+  'query.edit': ['Düzenle', 'Edit', 'Bearbeiten'],
+  'query.done': ['Bitti', 'Done', 'Fertig'],
+  'query.empty': ['Eşleşen not yok', 'No matching notes', 'Keine passenden Notizen'],
+  'query.count': ['{count} not', '{count} notes', '{count} Notizen'],
+  'query.countLimited': ['{shown} / {total} not', '{shown} of {total} notes', '{shown} von {total} Notizen'],
+  'query.noteColumn': ['Not', 'Note', 'Notiz'],
+  'query.unsupported': ['Bu Dataview özelliği desteklenmiyor: {feature}', 'This Dataview feature is not supported: {feature}', 'Diese Dataview-Funktion wird nicht unterstützt: {feature}'],
+  'query.errorAt': ['Sorgu hatası (satır {line}, sütun {column}): {reason}', 'Query error (line {line}, col {column}): {reason}', 'Abfragefehler (Zeile {line}, Spalte {column}): {reason}'],
+  'query.err.empty': ['Boş sorgu — LIST veya TABLE ile başla', 'Empty query — start with LIST or TABLE', 'Leere Abfrage – beginne mit LIST oder TABLE'],
+  'query.err.expected_view': ['Sorgu LIST veya TABLE ile başlamalı', 'Query must start with LIST or TABLE', 'Abfrage muss mit LIST oder TABLE beginnen'],
+  'query.err.expected_field': ['Alan adı bekleniyordu', 'Expected a field name', 'Feldname erwartet'],
+  'query.err.expected_source': ['FROM sonrası #etiket, "Klasör" veya [[Sayfa]] bekleniyordu', 'Expected #tag, "Folder", or [[Page]] after FROM', 'Nach FROM wird #Tag, "Ordner" oder [[Seite]] erwartet'],
+  'query.err.expected_expr': ['Koşul ifadesi bekleniyordu', 'Expected an expression', 'Ausdruck erwartet'],
+  'query.err.expected_operator': ['Karşılaştırma operatörü (=, !=, <, <=, >, >=, CONTAINS) bekleniyordu', 'Expected a comparison operator (=, !=, <, <=, >, >=, CONTAINS)', 'Vergleichsoperator (=, !=, <, <=, >, >=, CONTAINS) erwartet'],
+  'query.err.expected_value': ['Alan adı veya değer bekleniyordu', 'Expected a field or value', 'Feld oder Wert erwartet'],
+  'query.err.expected_number': ['LIMIT sonrası pozitif tam sayı bekleniyordu', 'Expected a positive integer after LIMIT', 'Nach LIMIT wird eine positive ganze Zahl erwartet'],
+  'query.err.expected_string': ['AS sonrası sütun başlığı bekleniyordu', 'Expected a column label after AS', 'Nach AS wird eine Spaltenüberschrift erwartet'],
+  'query.err.expected_rparen': ['Kapatılmamış parantez', 'Unclosed parenthesis', 'Nicht geschlossene Klammer'],
+  'query.err.unterminated_string': ['Kapatılmamış metin tırnağı', 'Unterminated string literal', 'Nicht geschlossene Zeichenkette'],
+  'query.err.unterminated_link': ['Kapatılmamış [[Sayfa]] bağlantısı', 'Unterminated [[Page]] link', 'Nicht geschlossener [[Seite]]-Link'],
+  'query.err.unexpected_char': ['Beklenmeyen karakter: {detail}', 'Unexpected character: {detail}', 'Unerwartetes Zeichen: {detail}'],
+  'query.err.unexpected_token': ['Beklenmeyen ifade: {detail}', 'Unexpected token: {detail}', 'Unerwarteter Ausdruck: {detail}']
+} as const

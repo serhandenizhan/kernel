@@ -229,7 +229,8 @@ export function toggleTaskInMarkdown(
   markdown: string,
   line: number,
   expectedRaw: string,
-  done?: boolean
+  done?: boolean,
+  today?: string
 ): { ok: true; markdown: string } | { ok: false } {
   const eol = markdown.includes('\r\n') ? '\r\n' : '\n'
   const lines = markdown.split(/\r?\n/)
@@ -238,12 +239,36 @@ export function toggleTaskInMarkdown(
   if (lines[idx] !== expectedRaw.replace(/\r$/, '')) return { ok: false }
   const toggled = toggleTaskLine(lines[idx]!, done)
   if (toggled === null) return { ok: false }
+  const next = today ? nextOccurrence(lines[idx]!, toggled) : null
   lines[idx] = toggled
+  // Obsidian Tasks gibi: sonraki tekrar tamamlanan satırın üstüne eklenir
+  if (next) lines.splice(idx, 0, next)
   return { ok: true, markdown: lines.join(eol) }
 }
 
 const PRIORITY_WEIGHT: Record<TaskPriority, number> = { high: 3, medium: 2, low: 0 }
 const prioOf = (p: TaskPriority | null) => (p ? PRIORITY_WEIGHT[p] : 1)
+
+const RECURRENCE = /🔁\s*every(?:\s+(\d+))?\s+(day|week|month|year)s?\b/u
+const DUE_MARK = /((?:📅|🗓)\uFE0F?\s*)(\d{4}-\d{2}-\d{2})/u
+
+function shiftDate(iso: string, n: number, unit: string): string {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number]
+  if (unit === 'day' || unit === 'week') return new Date(Date.UTC(y, m - 1, d + n * (unit === 'week' ? 7 : 1))).toISOString().slice(0, 10)
+  const months = unit === 'year' ? n * 12 : n
+  // ay sonu taşmasın: 31 Ocak + 1 ay → 28 Şubat
+  const last = new Date(Date.UTC(y, m + months, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10)
+}
+
+/** Tamamlanan tekrarlayan görev için yeni açık satır; tekrar yoksa ya da işaret kaldırılıyorsa null */
+function nextOccurrence(before: string, after: string): string | null {
+  if (TASK_LINE.exec(before)?.[3] !== ' ' || TASK_LINE.exec(after)?.[3] === ' ') return null
+  const rule = RECURRENCE.exec(before)
+  const n = Number(rule?.[1] ?? 1)
+  if (!rule || n < 1) return null
+  return before.replace(/[ \t]+\^[a-zA-Z0-9-]+[ \t]*$/, '').replace(DUE_MARK, (_m, mark: string, date: string) => mark + (isValidIsoDate(date) ? shiftDate(date, n, rule[2]!) : date))
+}
 
 /** Görevleri etiket ve not kimliğine göre süzer */
 export function filterTasks(tasks: TaskItem[], filter: { tag?: string | null; noteId?: string | null }): TaskItem[] {

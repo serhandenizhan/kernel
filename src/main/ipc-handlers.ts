@@ -1,3 +1,4 @@
+import { unwatchFile, watchFile } from 'node:fs'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { extname } from 'node:path'
@@ -99,6 +100,15 @@ export async function openVault(path: string): Promise<void> {
     }
     notifyHome()
   })
+  // .kernel/ izleyicinin dışında: tür şemaları dışarıdan değişirse ayrıca fark edilir
+  const typesFile = join(path, '.kernel', 'types.json')
+  const onTypes = () => broadcast(IPC.eventTypesChanged)
+  watchFile(typesFile, { interval: 1000 }, onTypes)
+  const stopVault = state.stopWatcher
+  state.stopWatcher = async () => {
+    unwatchFile(typesFile, onTypes)
+    await stopVault?.()
+  }
   // ilk kurulumda ısı haritası sayfaların son düzenlenme günleriyle kabaca doldurulur
   void vault
     .summaries()
@@ -340,7 +350,7 @@ export function registerIpc(): void {
     const vault = requireVault()
     const page = await vault.read(String(noteId))
     if (page.readOnly) return { ok: false }
-    const res = toggleTaskInMarkdown(page.markdown, Number(line), String(expectedRaw))
+    const res = toggleTaskInMarkdown(page.markdown, Number(line), String(expectedRaw), undefined, localDay(new Date()))
     if (!res.ok) {
       // satır dışarıda değiştiyse dizini hemen yenile ki arayüz güncel listeyi göstersin
       await links?.update(vault, page.id)

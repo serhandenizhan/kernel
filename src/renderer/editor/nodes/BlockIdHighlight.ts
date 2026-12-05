@@ -34,6 +34,9 @@ function decorate(doc: PMNode, flashId: string | null): DecorationSet {
     const attrs: Record<string, string> = { 'data-block-id': id }
     if (flashId === id) attrs['class'] = 'block-flash'
     decos.push(Decoration.node(pos, pos + node.nodeSize, attrs))
+    // tek başına "^kimlik" satırı tablo / kod bloğuna aittir: vurgu önceki bloğa da uygulanır
+    const before = flashId === id && node.textContent.trim().toLowerCase() === `^${id}` ? doc.resolve(pos).nodeBefore : null
+    if (before) decos.push(Decoration.node(pos - before.nodeSize, pos, { class: 'block-flash' }))
     decos.push(Decoration.inline(lastStart + m.start, lastStart + m.end, { class: 'block-id' }))
     return false
   })

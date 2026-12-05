@@ -6,6 +6,7 @@ const LIST_ITEM_RE = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+/
 const HEADING_RE = /^[ \t]*#{1,6}[ \t]+/
 const QUOTE_RE = /^[ \t]*>/
 const HR_RE = /^[ \t]*(?:-[ \t]*-[ \t]*-[ \t-]*|\*[ \t]*\*[ \t]*\*[ \t*]*|_[ \t]*_[ \t]*_[ \t_]*)$/
+const STANDALONE_ID_RE = /^[ \t]*\^[a-zA-Z0-9-]+[ \t]*$/
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 
 export interface BlockIdMatch {
@@ -151,6 +152,17 @@ export function findBlockById(md: string, blockId: string): string | null {
     if (!m || m.id.toLowerCase() !== want) continue
 
     const line = lines[i]!
+    // tek başına "^kimlik" satırı: Obsidian'da bir önceki blok (tablo, kod çiti, görsel…)
+    if (STANDALONE_ID_RE.test(line)) {
+      let end = i - 1
+      while (end >= 0 && !lines[end]!.trim()) end--
+      if (end < 0) return null
+      let start = end
+      while (start > 0 && (fences[start - 1] ? fences[end]! : !fences[end]! && lines[start - 1]!.trim())) start--
+      // çit içindeki boş satırlar bloğu bölmez
+      return `${lines.slice(start, end + 1).join('\n').replace(/^\n+/, '')}\n`
+    }
+
     // başlık: tek satır
     if (HEADING_RE.test(line)) return `${line}\n`
 
@@ -217,4 +229,29 @@ export function addBlockId(md: string, lineIndex: number, preferredId?: string):
   const trimmed = lines[target]!.replace(/[ \t]+$/, '')
   lines[target] = trimmed ? `${trimmed} ^${id}` : `^${id}`
   return { markdown: lines.join('\n'), id }
+}
+
+export interface BlockEntry {
+  /** 0 tabanlı satır */
+  line: number
+  text: string
+  id: string | null
+}
+
+/** "[[Not#^" seçicisi için kimlik verilebilecek metin blokları (paragraf ve liste öğeleri) */
+export function listBlocks(md: string): BlockEntry[] {
+  const lines = md.split('\n')
+  const fences = markFencedLines(lines)
+  const out: BlockEntry[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (fences[i] || !line.trim() || HEADING_RE.test(line) || HR_RE.test(line) || STANDALONE_ID_RE.test(line) || /^[ \t]*[|>]/.test(line)) continue
+    const start = i
+    if (!LIST_ITEM_RE.test(line)) while (i + 1 < lines.length && isParagraphLine(lines[i + 1]!, fences[i + 1]!)) i++
+    const last = lines[i]!
+    const m = extractBlockId(last)
+    const joined = [...lines.slice(start, i), m ? last.slice(0, m.start) : last].join(' ')
+    out.push({ line: start, text: joined.replace(LIST_ITEM_RE, '').replace(/^\[[ xX]\]\s*/, '').trim(), id: m?.id ?? null })
+  }
+  return out
 }

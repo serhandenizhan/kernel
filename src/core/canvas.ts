@@ -306,3 +306,24 @@ export function canvasNoteRefs(data: CanvasData): string[] {
   }
   return [...seen]
 }
+
+/** Yeniden adlandırma / taşıma: file düğümlerinin yollarını günceller; değişiklik yoksa null */
+export function retargetCanvasFiles(raw: string, moves: Map<string, string>): string | null {
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!isObj(data) || !Array.isArray(data['nodes'])) return null
+  let changed = false
+  for (const n of data['nodes']) {
+    if (!isObj(n) || n['type'] !== 'file' || typeof n['file'] !== 'string') continue
+    const next = moves.get(n['file'].normalize('NFC'))
+    if (next && next !== n['file']) {
+      n['file'] = next
+      changed = true
+    }
+  }
+  return changed ? JSON.stringify(data, null, '\t') : null
+}

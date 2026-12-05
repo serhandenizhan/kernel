@@ -1,3 +1,4 @@
+import { markdownToDoc } from '@core/markdown/parse'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react'
 import type { TreeNode } from '@shared/types'
 import {
@@ -21,7 +22,7 @@ import { modKey } from '../lib/platform'
 import { useStore } from '../state/store'
 import { extraFlushes } from '../editor/Editor'
 import { Icon } from '../assets/icons'
-import { CanvasFileCard } from './CanvasFileCard'
+import { CanvasFileCard, FilePreviewBody } from './CanvasFileCard'
 import { CanvasNotePicker } from './CanvasNotePicker'
 
 const SIDES: CanvasSide[] = ['top', 'right', 'bottom', 'left']
@@ -831,7 +832,7 @@ export function CanvasView({ canvasId, secondary = false }: { canvasId: string; 
                     />
                   ) : (
                     <div className="canvas-text-body" data-testid="canvas-text-body">
-                      {String(node['text'] ?? '') || <span className="canvas-card-muted">{t('canvas.textPlaceholder')}</span>}
+                      {String(node['text'] ?? '') ? <CanvasMarkdown text={String(node['text'])} /> : <span className="canvas-card-muted">{t('canvas.textPlaceholder')}</span>}
                     </div>
                   ))}
 
@@ -935,4 +936,10 @@ export function CanvasView({ canvasId, secondary = false }: { canvasId: string; 
       )}
     </div>
   )
+}
+
+/** Metin kartının Markdown önizlemesi (düzenlerken ham metin kutusu açılır) */
+function CanvasMarkdown({ text }: { text: string }) {
+  const doc = useMemo(() => markdownToDoc(text), [text])
+  return <FilePreviewBody doc={doc} />
 }

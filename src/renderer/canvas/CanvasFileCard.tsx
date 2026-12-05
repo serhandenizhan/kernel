@@ -18,7 +18,7 @@ type CardState =
   | { kind: 'no-heading'; heading: string }
   | { kind: 'ready'; doc: JSONContent; empty: boolean }
 
-function FilePreviewBody({ doc }: { doc: JSONContent }) {
+export function FilePreviewBody({ doc }: { doc: JSONContent }) {
   const editor = useEditor({ extensions: buildExtensions({ readOnly: true, nested: true }), content: doc, editable: false }, [doc])
   return <EditorContent editor={editor} className="canvas-file-content" />
 }

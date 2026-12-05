@@ -28,7 +28,7 @@ export function WikiMenu() {
         <div ref={listRef} className="slash-list">
           {items.map((it, i) => (
             <button
-              key={it.kind === 'page' ? it.id : 'create'}
+              key={it.kind === 'page' ? it.id : it.kind === 'block' ? `b${it.line}` : 'create'}
               data-index={i}
               data-testid="wiki-item"
               className={`slash-item${i === index ? ' active' : ''}`}
@@ -36,7 +36,7 @@ export function WikiMenu() {
               onClick={() => choose(i)}
             >
               <span className="slash-icon">
-                {it.kind === 'create' ? <Icon name="plus" /> : it.icon?.startsWith('attachments/') ? <img src={toVaultUrl(it.icon)} alt="" width={16} height={16} /> : (it.icon ?? <Icon name="doc" />)}
+                {it.kind === 'create' ? <Icon name="plus" /> : it.kind === 'page' && it.icon?.startsWith('attachments/') ? <img src={toVaultUrl(it.icon)} alt="" width={16} height={16} /> : it.kind === 'block' ? '^' : (it.icon ?? <Icon name="doc" />)}
               </span>
               <span className="wiki-item-text">
                 {it.kind === 'create' ? t('wiki.create', { title: it.title }) : it.title}

@@ -44,6 +44,9 @@ function findBlockIdTarget(doc: PMNode, pos: number, itemPos: number | null): { 
   return null
 }
 
+/** Tablo / kod bloğu: metin içi ek olmaz; Obsidian gibi hemen altına tek başına "^kimlik" paragrafı */
+const standsAlone = (n: PMNode | null | undefined) => n?.type.name === 'table' || n?.type.name === 'codeBlock'
+
 /** Belgedeki tüm mevcut blok kimliklerini toplar (çakışmasız kimlik üretimi için) */
 function collectDocBlockIds(doc: PMNode): Set<string> {
   const ids = new Set<string>()
@@ -137,10 +140,23 @@ export function BlockHandle({
   }
 
   const copyBlockLink = async (pos: number, itemPos: number | null) => {
-    const found = findBlockIdTarget(editor.state.doc, pos, itemPos)
-    if (!found) return
-    let id = blockIdOfTextblock(found.node)
-    if (!id) {
+    const block = editor.state.doc.nodeAt(pos)
+    const alone = standsAlone(block)
+    const found = alone ? null : findBlockIdTarget(editor.state.doc, pos, itemPos)
+    if (!found && !alone) return
+    let id = found ? blockIdOfTextblock(found.node) : null
+    if (alone) {
+      const after = pos + block!.nodeSize
+      const next = editor.state.doc.nodeAt(after)
+      id = /^\^([a-zA-Z0-9-]+)$/.exec(next?.type.name === 'paragraph' ? next.textContent : '')?.[1] ?? null
+      if (!id) {
+        id = generateBlockId(collectDocBlockIds(editor.state.doc))
+        const { schema } = editor.state
+        editor.view.dispatch(editor.state.tr.insert(after, schema.nodes['paragraph']!.create(null, schema.text(`^${id}`))))
+        await onFlush()
+      }
+    }
+    if (!id && found) {
       id = generateBlockId(collectDocBlockIds(editor.state.doc))
       const text = found.node.textContent
       const suffix = !text || /[ \t]$/.test(text) ? `^${id}` : ` ^${id}`
@@ -163,7 +179,7 @@ export function BlockHandle({
 
   const items = (pos: number, itemPos: number | null, turnable: boolean): MenuItem[] => {
     const block = editor.state.doc.nodeAt(pos)
-    const linkable = !!findBlockIdTarget(editor.state.doc, pos, itemPos)
+    const linkable = standsAlone(block) || !!findBlockIdTarget(editor.state.doc, pos, itemPos)
     // toggle: başlık = soru, içerik = cevap olan flashcard'a çevrilebilir (spec §12)
     const cardItem: MenuItem[] =
       block?.type.name === 'details'

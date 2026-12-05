@@ -4,7 +4,7 @@ import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/link
 import { extractTasks, type TaskItem } from '@core/tasks'
 import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
 import { foldKey } from '@core/fold'
-import { canvasNoteRefs, parseCanvas } from '@core/canvas'
+import { canvasNoteRefs, parseCanvas, retargetCanvasFiles } from '@core/canvas'
 import type { Vault } from './vault/vault'
 import { log } from './log'
 import { readFile } from 'node:fs/promises'
@@ -288,8 +288,26 @@ export async function rewriteLinksAfterRelocate(vault: Vault, id: string, oldTre
     return pin
   }
   const changed: string[] = []
+  // tuvallerdeki file yolları da taşınan sayfaları izler
+  const moves = new Map<string, string>()
+  for (const o of flatten([old])) {
+    const nextId = o.id === id && o.kind === 'canvas' ? null : o.id
+    const now = nextId ? all.find((n) => n.id === nextId) : undefined
+    if (now && now.path !== o.path) moves.set(o.path.normalize('NFC'), now.path)
+  }
   for (const n of all) {
-    if (n.kind === 'canvas') continue
+    if (n.kind === 'canvas') {
+      if (!moves.size) continue
+      try {
+        const next = retargetCanvasFiles((await vault.readCanvas(n.id)).raw, moves)
+        if (next === null) continue
+        await vault.writeCanvas(n.id, next)
+        changed.push(n.id)
+      } catch (e) {
+        log.warn('Tuval yolu güncellenemedi', e instanceof Error ? e.message : 'bilinmeyen')
+      }
+      continue
+    }
     try {
       const p = await vault.read(n.id)
       if (p.readOnly) continue

@@ -3,6 +3,7 @@ import type { JSONContent } from '@tiptap/core'
 import type { SearchHit } from '@shared/types'
 import { normalizeTr } from '@core/normalize-tr'
 import { markdownToDoc } from '@core/markdown/parse'
+import { parseCanvas } from '@core/canvas'
 import type { Vault } from './vault/vault'
 
 interface Doc {
@@ -70,6 +71,20 @@ export class SearchIndex {
 
   async update(vault: Vault, id: string): Promise<void> {
     try {
+      if (id.startsWith('canvas:')) {
+        const c = await vault.readCanvas(id)
+        const parsed = parseCanvas(c.raw)
+        const text = parsed
+          ? parsed.nodes
+              .map((n) => (n.type === 'text' ? String(n['text'] ?? '') : n.type === 'group' ? String(n['label'] ?? '') : ''))
+              .filter(Boolean)
+              .join(' ')
+          : ''
+        const doc: Doc = { id, title: c.title, path: c.path, text }
+        if (this.mini.has(id)) this.mini.replace(doc)
+        else this.mini.add(doc)
+        return
+      }
       const page = await vault.read(id)
       const doc: Doc = { id, title: page.title, path: page.path, text: plainText(page.markdown) }
       if (this.mini.has(id)) this.mini.replace(doc)

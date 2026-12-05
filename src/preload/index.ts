@@ -28,6 +28,11 @@ const api: KernelApi = {
     trash: inv(IPC.pagesTrash),
     setProperty: inv(IPC.pagesSetProperty)
   } as KernelApi['pages'],
+  canvas: {
+    create: inv(IPC.canvasCreate),
+    read: inv(IPC.canvasRead),
+    write: inv(IPC.canvasWrite)
+  } as KernelApi['canvas'],
   attachments: { save: inv(IPC.attachmentsSave), fetchRemote: inv(IPC.attachmentsFetchRemote) } as KernelApi['attachments'],
   search: { query: inv(IPC.searchQuery), recent: inv(IPC.searchRecent) } as KernelApi['search'],
   pdf: { export: inv(IPC.pdfExport) } as KernelApi['pdf'],

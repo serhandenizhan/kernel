@@ -3,6 +3,7 @@ import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
 import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
 import { foldKey } from '@core/fold'
+import { canvasNoteRefs, parseCanvas } from '@core/canvas'
 import type { Vault } from './vault/vault'
 import { log } from './log'
 import { readFile } from 'node:fs/promises'
@@ -51,6 +52,18 @@ export class LinkIndex {
 
   private async read(vault: Vault, id: string): Promise<Entry | null> {
     try {
+      if (id.startsWith('canvas:')) {
+        const c = await vault.readCanvas(id)
+        const parsed = parseCanvas(c.raw)
+        const refs = parsed ? canvasNoteRefs(parsed) : []
+        return {
+          title: c.title,
+          path: c.path,
+          links: refs.map((target) => ({ target, label: null, line: c.title, embed: false })),
+          tags: [],
+          cards: []
+        }
+      }
       const p = await vault.read(id)
       return { title: p.title, path: p.path, links: extractLinks(p.markdown), tags: extractTags(p.markdown, p.meta.tags), cards: extractCards(id, p.markdown) }
     } catch (e) {
@@ -184,6 +197,7 @@ export async function rewriteLinksAfterRelocate(vault: Vault, id: string, oldTre
   }
   const changed: string[] = []
   for (const n of all) {
+    if (n.kind === 'canvas') continue
     try {
       const p = await vault.read(n.id)
       if (p.readOnly) continue

@@ -62,10 +62,20 @@ export interface TreeNode {
   title: string
   /** Kasaya göre göreli yol, örn. "Lineer Cebir/Özdeğerler.md" */
   path: string
+  /** Düğüm türü: varsayılan Markdown sayfası veya JSON Canvas tuvali */
+  kind?: 'page' | 'canvas'
   icon?: string
   /** frontmatter `aliases`: [[link]] bu adlarla da sayfaya çözümlenir */
   aliases?: string[]
   children: TreeNode[]
+}
+
+export interface CanvasFileData {
+  id: string
+  title: string
+  path: string
+  raw: string
+  readOnly?: boolean
 }
 
 export interface PageData {
@@ -199,6 +209,11 @@ export interface KernelApi {
     trash(id: string): Promise<void>
     /** tek bir özelliği yazar; value undefined ise siler */
     setProperty(id: string, key: string, value: unknown): Promise<void>
+  }
+  canvas: {
+    create(parentId: string | null, title?: string): Promise<TreeNode>
+    read(id: string): Promise<CanvasFileData>
+    write(id: string, raw: string): Promise<void>
   }
   attachments: {
     save(bytes: Uint8Array, ext: string, nameHint?: string): Promise<string>

@@ -43,6 +43,7 @@ export function NewButton() {
 
   const items: Item[] = [
     { id: 'new-blank', icon: 'doc', label: t('sidebar.blank'), hint: '⌘N', run: () => useStore.getState().createPage(null) },
+    { id: 'new-canvas', icon: 'canvas', label: t('sidebar.newCanvas'), run: () => useStore.getState().createCanvas(null) },
     {
       id: 'new-lecture',
       icon: 'template',

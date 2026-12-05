@@ -63,6 +63,8 @@ interface State {
   togglePin(id: string): Promise<void>
   setPins(ids: string[]): Promise<void>
   createPage(parentId: string | null): Promise<void>
+  createCanvas(parentId: string | null): Promise<void>
+  replaceNodeId(oldId: string, newId: string): void
   setSettings(patch: Partial<Settings>): Promise<void>
   toggleSidebar(): void
   toggleToc(): void
@@ -197,6 +199,22 @@ export const useStore = create<State>((set, get) => ({
     if (parentId) set((s) => ({ expanded: { ...s.expanded, [parentId]: true } }))
     await get().refreshTree()
     set({ currentId: node.id, view: 'page' })
+  },
+
+  async createCanvas(parentId) {
+    const node = await kernel.canvas.create(parentId)
+    if (parentId) set((s) => ({ expanded: { ...s.expanded, [parentId]: true } }))
+    await get().refreshTree()
+    set({ currentId: node.id, view: 'page' })
+  },
+
+  replaceNodeId(oldId, newId) {
+    if (oldId === newId) return
+    set((s) => ({
+      currentId: s.currentId === oldId ? newId : s.currentId,
+      split: s.split === oldId ? newId : s.split,
+      tabs: s.tabs.map((id) => (id === oldId ? newId : id))
+    }))
   },
 
   async setSettings(patch) {

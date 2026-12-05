@@ -36,8 +36,9 @@ export async function watchVault(vault: Vault, emit: (e: VaultEvent) => void): P
     }
   })
 
+  const isVaultDoc = (p: string) => p.endsWith('.md') || p.endsWith('.canvas')
   watcher.on('change', (p) => {
-    if (!p.endsWith('.md') || isOwn(p)) return
+    if (!isVaultDoc(p) || isOwn(p)) return
     const id = vault.idOf(p)
     if (id) emit({ type: 'page-changed', id })
     else treeChanged()
@@ -45,7 +46,7 @@ export async function watchVault(vault: Vault, emit: (e: VaultEvent) => void): P
   for (const ev of ['add', 'unlink', 'addDir', 'unlinkDir'] as const) {
     watcher.on(ev, (p: string) => {
       if (isOwn(p)) return
-      if ((ev === 'add' || ev === 'unlink') && !basename(p).endsWith('.md')) return
+      if ((ev === 'add' || ev === 'unlink') && !isVaultDoc(basename(p))) return
       treeChanged()
     })
   }

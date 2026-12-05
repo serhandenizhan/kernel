@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { EditorContent, NodeViewWrapper, useEditor, type NodeViewProps } from '@tiptap/react'
 import type { JSONContent } from '@tiptap/core'
 import type { TreeNode } from '@shared/types'
+import { findBlockById, stripBlockId } from '@core/blocks'
 import { markdownToDoc } from '@core/markdown/parse'
 import { sliceSection } from '@core/sections'
 import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
@@ -14,7 +15,12 @@ import { openWikiTarget } from '../nodes/WikiLink'
 
 const MAX_HEIGHT = 400
 
-type State = { kind: 'loading' } | { kind: 'missing' } | { kind: 'no-heading'; heading: string } | { kind: 'ready'; doc: JSONContent; empty: boolean }
+type State =
+  | { kind: 'loading' }
+  | { kind: 'missing' }
+  | { kind: 'no-heading'; heading: string }
+  | { kind: 'no-block'; blockId: string }
+  | { kind: 'ready'; doc: JSONContent; empty: boolean }
 
 /** Gömme kartının gövdesi: salt okunur iç editör (iç gömmeler yalnızca link) */
 function EmbedBody({ doc }: { doc: JSONContent }) {
@@ -27,7 +33,7 @@ export function PageEmbedView({ node, extension }: NodeViewProps) {
   const t = useT()
   const target = String(node.attrs['target'] ?? '')
   const nested = (extension.options as { nested: boolean }).nested
-  const { page, heading } = splitWikiTarget(target)
+  const { page, heading, blockId } = splitWikiTarget(target)
   const id = useStore((s) => resolveWikiTarget(s.tree, page))
   const title = useStore((s) => (id ? findTitle(s.tree, id) : null))
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -39,13 +45,19 @@ export function PageEmbedView({ node, extension }: NodeViewProps) {
     if (!id) return setState({ kind: 'missing' })
     try {
       const p = await kernel.pages.read(id)
+      if (blockId) {
+        const block = findBlockById(p.markdown, blockId)
+        if (block === null) return setState({ kind: 'no-block', blockId })
+        const clean = stripBlockId(block, blockId)
+        return setState({ kind: 'ready', doc: markdownToDoc(clean), empty: !clean.trim() })
+      }
       const md = heading ? sliceSection(p.markdown, heading) : p.markdown
       if (md === null) return setState({ kind: 'no-heading', heading: heading! })
       setState({ kind: 'ready', doc: markdownToDoc(md), empty: !md.trim() })
     } catch {
       setState({ kind: 'missing' })
     }
-  }, [id, heading])
+  }, [id, heading, blockId])
 
   useEffect(() => {
     if (nested) return
@@ -73,7 +85,7 @@ export function PageEmbedView({ node, extension }: NodeViewProps) {
     e.preventDefault()
     void openWikiTarget(target, modKey(e))
   }
-  const label = (title ?? page) + (heading ? ` › ${heading}` : '')
+  const label = (title ?? page) + (heading ? ` › ${heading}` : blockId ? ` › ^${blockId}` : '')
 
   // iç içe gömme: döngü olmasın diye yalnızca link
   if (nested) {
@@ -96,6 +108,7 @@ export function PageEmbedView({ node, extension }: NodeViewProps) {
       <div ref={body} className={`page-embed-body${expanded ? ' expanded' : ''}${overflows && !expanded ? ' clipped' : ''}`} style={expanded ? undefined : { maxHeight: MAX_HEIGHT }} contentEditable={false}>
         {state.kind === 'missing' && <p className="page-embed-note">{t('editor.pageNotFound', { target: page })}</p>}
         {state.kind === 'no-heading' && <p className="page-embed-note">{t('embed.headingMissing', { heading: state.heading })}</p>}
+        {state.kind === 'no-block' && <p className="page-embed-note">{t('embed.blockMissing', { id: state.blockId })}</p>}
         {state.kind === 'ready' && (state.empty ? <p className="page-embed-note">{t('embed.empty')}</p> : <EmbedBody doc={state.doc} />)}
       </div>
       {overflows && (

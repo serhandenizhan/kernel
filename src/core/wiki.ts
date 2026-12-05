@@ -2,12 +2,17 @@ import type { TreeNode } from '@shared/types'
 import { foldKey } from './fold'
 import { normalizeTr } from './normalize-tr'
 
-/** [[Sayfa#Başlık]] hedefini sayfa ve başlık olarak ayırır; blok kimliği (#^abc) başlık sayılmaz */
-export function splitWikiTarget(target: string): { page: string; heading: string | null } {
+/** [[Sayfa#Başlık]] veya [[Sayfa#^blok]] hedefini sayfa, başlık ve blok kimliği olarak ayırır */
+export function splitWikiTarget(target: string): { page: string; heading: string | null; blockId: string | null } {
   const i = target.indexOf('#')
-  if (i === -1) return { page: target.trim(), heading: null }
+  if (i === -1) return { page: target.trim(), heading: null, blockId: null }
+  const page = target.slice(0, i).trim()
   const rest = target.slice(i + 1).trim()
-  return { page: target.slice(0, i).trim(), heading: rest && !rest.startsWith('^') ? rest : null }
+  if (rest.startsWith('^')) {
+    const id = rest.slice(1).trim()
+    return { page, heading: null, blockId: /^[a-zA-Z0-9-]+$/.test(id) ? id : null }
+  }
+  return { page, heading: rest || null, blockId: null }
 }
 
 /** [[Hedef]] → sayfa kimliği: önce yol ("A/B"), sonra başlık, sonra frontmatter alias'ı (harf duyarsız); bulunamazsa null */

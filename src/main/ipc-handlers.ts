@@ -1,3 +1,4 @@
+import { findClaude } from './ai-cli'
 import { unwatchFile, watchFile } from 'node:fs'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
@@ -561,12 +562,12 @@ export function registerIpc(): void {
     if (typeof url === 'string' && isReleaseUrl(url)) await shell.openExternal(url)
   })
   // Kasaya sor (Anthropic anahtarı userData/config.json'da; kasaya ve depoya girmez)
-  h(IPC.aiStatus, async () => ({ hasKey: !!(await readAnthropicKey()) }))
+  h(IPC.aiStatus, async () => ({ hasKey: !!(await readAnthropicKey()), hasCli: !!findClaude() }))
   h(IPC.aiSetKey, (key: string) => saveAnthropicKey(typeof key === 'string' ? key : ''))
   h(IPC.aiAsk, async (question: string) => {
     const vault = requireVault()
     const [apiKey, settings] = await Promise.all([readAnthropicKey(), readSettings(vault.root)])
-    return askVault(vault, apiKey, settings.aiModel, typeof question === 'string' ? question : '', (ev) => broadcast(IPC.aiStream, ev))
+    return askVault(vault, apiKey, settings.aiModel, settings.aiProvider, typeof question === 'string' ? question : '', (ev) => broadcast(IPC.aiStream, ev))
   })
   h(IPC.aiCancel, (requestId: string) => {
     if (typeof requestId === 'string') cancelAiRequest(requestId)

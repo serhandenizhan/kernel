@@ -115,7 +115,7 @@ export function SlideShow() {
           {t('slides.notes')}
         </button>
         <button className="ghost-btn" data-testid="slide-pdf" disabled={!count} onClick={(e) => (e.stopPropagation(), void exportPdf())}>
-          PDF
+          {t('slides.pdf')}
         </button>
       </div>
       {count > 0 && (

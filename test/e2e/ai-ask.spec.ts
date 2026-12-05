@@ -32,6 +32,12 @@ test('Kasaya sor: anahtar, yerel getirme, akış yanıtı, atıf tıklaması ve 
   })
 
   try {
+    // varsayılan sağlayıcı abonelik; testte CLI yoktur
+    await win.keyboard.press('ControlOrMeta+Shift+A')
+    await win.getByTestId('ai-open-settings').click()
+    await win.getByTestId('setting-ai-provider').selectOption('api')
+    await win.getByTestId('settings-close').click()
+
     // 1. Kısayol ile paneli aç; anahtar yok uyarısı ve gizlilik açıklaması görünmeli
     await win.keyboard.press('ControlOrMeta+Shift+A')
     await expect(win.getByTestId('ai-panel')).toBeVisible()
@@ -71,4 +77,21 @@ test('Kasaya sor: anahtar, yerel getirme, akış yanıtı, atıf tıklaması ve 
   } finally {
     await app.close()
   }
+})
+
+test('Kasaya sor: abonelik sağlayıcısı yerel Claude Code CLI ile yanıtlar', async () => {
+  test.skip(process.platform === 'win32', 'sahte CLI kabuk betiğidir')
+  const vault = tmpVault()
+  writeFileSync(join(vault, 'Bayes Teoremi.md'), 'Bayes kuralı sonsal olasılığı hesaplar.\n')
+  const dir = mkdtempSync(join(tmpdir(), 'kernel-cli-test-'))
+  const bin = join(dir, 'claude')
+  const line = JSON.stringify({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'abonelik yanıtı' } } })
+  writeFileSync(bin, `#!/bin/sh\ncat > "${dir}/stdin.txt"\nprintf '%s\\n' '${line}' '{"type":"result","is_error":false}'\n`, { mode: 0o755 })
+  const { app, win } = await launch(vault, { KERNEL_TEST_CLAUDE_BIN: bin })
+  await win.keyboard.press('ControlOrMeta+Shift+A')
+  await win.getByTestId('ai-question-input').fill('Bayes kuralı nedir?')
+  await win.getByTestId('ai-ask-btn').click()
+  await expect(win.getByTestId('ai-answer')).toContainText('abonelik yanıtı')
+  expect(readFileSync(join(dir, 'stdin.txt'), 'utf8')).toContain('sonsal olasılığı')
+  await app.close()
 })

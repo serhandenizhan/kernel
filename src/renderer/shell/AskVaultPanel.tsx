@@ -12,13 +12,17 @@ const ERROR_KEYS: Record<AiError, Parameters<ReturnType<typeof useT>>[0]> = {
   'invalid-key': 'ai.err.invalidKey',
   'rate-limit': 'ai.err.rateLimit',
   network: 'ai.err.network',
-  empty: 'ai.placeholder'
+  empty: 'ai.placeholder',
+  'no-cli': 'ai.noCli',
+  'cli-auth': 'ai.err.cliAuth'
 }
 
 // Kasaya sor paneli (Cmd+Shift+A): yerel parçalarla Anthropic üzerinden yanıt + tıklanabilir [[Not]] atıfları
 export function AskVaultPanel() {
   const t = useT()
-  const [hasKey, setHasKey] = useState<boolean | null>(null)
+  const provider = useStore((s) => s.settings.aiProvider)
+  const [status, setStatus] = useState<{ hasKey: boolean; hasCli: boolean } | null>(null)
+  const ready = status ? (provider === 'api' ? status.hasKey : status.hasCli) : null
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [sources, setSources] = useState<AiSource[]>([])
@@ -35,7 +39,7 @@ export function AskVaultPanel() {
   }
 
   useEffect(() => {
-    void kernel.ai.status().then((s) => setHasKey(s.hasKey))
+    void kernel.ai.status().then(setStatus)
   }, [])
 
   useEffect(() => {
@@ -94,12 +98,12 @@ export function AskVaultPanel() {
         </div>
 
         <p className="setting-hint ai-privacy" data-testid="ai-privacy">
-          {t('ai.privacy')}
+          {t('ai.privacy')} {t(provider === 'api' ? 'ai.billing.api' : 'ai.billing.subscription')}
         </p>
 
-        {hasKey === false ? (
+        {ready === false ? (
           <div className="ai-no-key" data-testid="ai-no-key">
-            <p>{t('ai.noKey')}</p>
+            <p>{t(provider === 'api' ? 'ai.noKey' : 'ai.noCli')}</p>
             <button className="btn small primary" data-testid="ai-open-settings" onClick={() => useStore.getState().setOverlay('settings')}>
               {t('ai.openSettings')}
             </button>

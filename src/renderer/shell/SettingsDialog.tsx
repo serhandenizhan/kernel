@@ -388,6 +388,7 @@ function NotionSection() {
 function AiSection() {
   const t = useT()
   const model = useStore((s) => s.settings.aiModel)
+  const provider = useStore((s) => s.settings.aiProvider)
   const [hasKey, setHasKey] = useState(false)
   const [keyDraft, setKeyDraft] = useState('')
   const [modelDraft, setModelDraft] = useState(model)
@@ -403,7 +404,14 @@ function AiSection() {
   return (
     <section>
       <h4>{t('settings.ai')}</h4>
-      <div className="setting-stack">
+      <div className="setting-row">
+        <span>{t('settings.ai.provider')}</span>
+        <select className="picker-search" data-testid="setting-ai-provider" value={provider} onChange={(e) => void useStore.getState().setSettings({ aiProvider: e.target.value as 'subscription' | 'api' })}>
+          <option value="subscription">{t('settings.ai.subscription')}</option>
+          <option value="api">{t('settings.ai.api')}</option>
+        </select>
+      </div>
+      {provider === 'api' && <div className="setting-stack">
         <span>{t('settings.ai.keyLabel')}</span>
         <div className="setting-actions">
           <input
@@ -446,7 +454,7 @@ function AiSection() {
             {t('settings.ai.keySaved')}
           </span>
         )}
-      </div>
+      </div>}
       <div className="setting-row">
         <span>{t('settings.ai.model')}</span>
         <input

@@ -165,6 +165,8 @@ export interface Settings {
   updates: { check: boolean; skipped: string | null }
   /** Anthropic model kimliği */
   aiModel: string
+  /** 'subscription': kurulu Claude Code CLI; 'api': Anthropic API anahtarı */
+  aiProvider: 'subscription' | 'api'
   /** ayar dosyası şema sürümü (göçler için) */
   schema: number
 }
@@ -182,6 +184,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startView: 'home',
   updates: { check: true, skipped: null },
   aiModel: 'claude-sonnet-5-5',
+  aiProvider: 'subscription',
   schema: 3
 }
 
@@ -343,7 +346,7 @@ export interface KernelApi {
   }
   ai: {
     /** Anthropic API anahtarı kayıtlı mı */
-    status(): Promise<{ hasKey: boolean }>
+    status(): Promise<{ hasKey: boolean; hasCli: boolean }>
     setKey(key: string): Promise<void>
     ask(question: string): Promise<{ ok: true; requestId: string; sources: AiSource[] } | { ok: false; error: AiError }>
     cancel(requestId: string): Promise<void>
@@ -432,7 +435,7 @@ export interface DeckInfo {
   due: number
 }
 
-export type AiError = 'no-key' | 'invalid-key' | 'rate-limit' | 'network' | 'empty'
+export type AiError = 'no-cli' | 'cli-auth' | 'no-key' | 'invalid-key' | 'rate-limit' | 'network' | 'empty'
 
 export interface AiSource {
   id: string

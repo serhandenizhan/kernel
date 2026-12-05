@@ -5,6 +5,7 @@ import { dirname } from 'node:path'
 import { buildPrompt } from '@core/ai/prompt'
 import { retrieveRelevantChunks, type NoteInput } from '@core/ai/retrieve'
 import { DEFAULT_SETTINGS, type AiError, type AiSource, type AiStreamEvent, type TreeNode } from '@shared/types'
+import { findClaude, runClaude } from './ai-cli'
 import { devEnv } from './env'
 import { log } from './log'
 import type { Vault } from './vault/vault'
@@ -65,11 +66,14 @@ export async function askVault(
   vault: Vault,
   apiKey: string,
   model: string,
+  provider: 'subscription' | 'api',
   question: string,
   emit: (ev: AiStreamEvent) => void
 ): Promise<{ ok: true; requestId: string; sources: AiSource[] } | { ok: false; error: AiError }> {
   const key = apiKey.trim()
-  if (!key) return { ok: false, error: 'no-key' }
+  const bin = provider === 'subscription' ? findClaude() : null
+  if (provider === 'subscription' && !bin) return { ok: false, error: 'no-cli' }
+  if (provider === 'api' && !key) return { ok: false, error: 'no-key' }
   const q = question.trim()
   if (!q) return { ok: false, error: 'empty' }
 
@@ -112,7 +116,7 @@ export async function askVault(
   }
 
   const fixture = devEnv('KERNEL_TEST_AI_FIXTURE')
-  if (!fixture && devEnv('KERNEL_TEST')) {
+  if (!bin && !fixture && devEnv('KERNEL_TEST')) {
     return { ok: false, error: 'network' }
   }
 
@@ -122,7 +126,10 @@ export async function askVault(
 
   // İstemci requestId'yi aldıktan sonra akış olayları başlasın
   setTimeout(() => {
-    void streamResponse({ requestId, key, payload, fixture, signal: ac.signal, emit }).finally(() => {
+    const run = bin
+      ? runClaude({ bin, model: payload.model, system: prompt.system, input: prompt.messages.map((m) => m.content).join('\n\n'), signal: ac.signal, emit: (ev) => emit({ requestId, ...ev }) })
+      : streamResponse({ requestId, key, payload, fixture, signal: ac.signal, emit })
+    void run.finally(() => {
       inflight.delete(requestId)
     })
   }, 10)

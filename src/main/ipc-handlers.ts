@@ -234,7 +234,9 @@ export function registerIpc(): void {
     notifyHome()
   })
   h(IPC.pagesCreate, async (parentId: string | null, title?: string) => {
-    const node = await requireVault().create(parentId, title)
+    const vault = requireVault()
+    const node = await vault.create(parentId, title)
+    void links?.update(vault, node.id).then(notifyLinks)
     notifyHome()
     return node
   })
@@ -299,6 +301,11 @@ export function registerIpc(): void {
   })
   h(IPC.studyDueCount, async () => (links && srs ? (await srs.due(links.allCards())).length : 0))
   h(IPC.tagsPages, (tag: string) => links?.pagesWithTag(tag) ?? [])
+  h(IPC.queryRecords, async () => {
+    if (!links) return []
+    await links.whenReady()
+    return links.queryRecords()
+  })
 
   h(IPC.attachmentsSave, (bytes: Uint8Array, ext: string, nameHint?: string) => requireVault().saveAttachment(bytes, ext, nameHint))
   h(IPC.attachmentsFetchRemote, async (url: string) => {

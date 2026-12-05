@@ -81,6 +81,22 @@ describe('LinkIndex', () => {
     idx.remove(t)
     expect(idx.graph().nodes.map((n) => n.id)).toEqual([s])
   })
+
+  it('builds queryRecords with properties, tags, dates, and resolved links', async () => {
+    const target = await page(null, 'Hedef', '')
+    const src = await page(null, 'Görev', '[[Hedef]] #proje')
+    await vault.setProperty(src, 'durum', 'aktif')
+    await vault.setProperty(src, 'oncelik', 2)
+    await idx.build(vault)
+    const rec = idx.queryRecords().find((r) => r.id === src)
+    expect(rec).toBeDefined()
+    expect(rec?.title).toBe('Görev')
+    expect(rec?.tags).toEqual(['proje'])
+    expect(rec?.properties).toMatchObject({ durum: 'aktif', oncelik: 2 })
+    expect(rec?.links).toContain(target)
+    expect(rec?.created).toBeTruthy()
+    expect(rec?.updated).toBeTruthy()
+  })
 })
 
 describe('rewriteLinksAfterRelocate', () => {

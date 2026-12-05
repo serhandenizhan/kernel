@@ -1,4 +1,6 @@
 // Ana süreç, preload ve arayüz arasında paylaşılan tipler
+import type { QueryRecord } from '@core/query/types'
+export type { QueryRecord }
 
 export interface PageMeta {
   id: string
@@ -248,6 +250,10 @@ export interface KernelApi {
   tags: {
     list(): Promise<TagCount[]>
     pages(tag: string): Promise<{ id: string; title: string }[]>
+  }
+  /** sorgu bloğu için tüm not kayıtları */
+  query: {
+    records(): Promise<QueryRecord[]>
   }
   /** ana sayfa verisi (spec §18.2) */
   home: { data(): Promise<HomeData> }

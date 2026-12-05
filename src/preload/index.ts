@@ -48,6 +48,7 @@ const api: KernelApi = {
   home: { data: inv(IPC.homeData) } as KernelApi['home'],
   links: { backlinks: inv(IPC.linksBacklinks), graph: inv(IPC.linksGraph) } as KernelApi['links'],
   tags: { list: inv(IPC.tagsList), pages: inv(IPC.tagsPages) } as KernelApi['tags'],
+  query: { records: inv(IPC.queryRecords) } as KernelApi['query'],
   study: { decks: inv(IPC.studyDecks), session: inv(IPC.studySession), review: inv(IPC.studyReview), dueCount: inv(IPC.studyDueCount) } as KernelApi['study'],
   templates: { list: inv(IPC.templatesList), create: inv(IPC.templatesCreate), saveAs: inv(IPC.templatesSaveAs) } as KernelApi['templates'],
   backup: { now: inv(IPC.backupNow), status: inv(IPC.backupStatus), chooseFolder: inv(IPC.backupChooseFolder) } as KernelApi['backup'],

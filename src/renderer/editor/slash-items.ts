@@ -5,6 +5,7 @@ import { useMathEdit } from './ui/math-state'
 import { tNow } from '../lib/i18n'
 import { CHART_TYPES, defaultChart, serializeChart, type ChartType } from '@core/charts/spec'
 import { chartFocus, typeLabel } from './ui/ChartBlock'
+import { queryFocus } from './ui/QueryBlock'
 
 export interface SlashItem {
   id: string
@@ -120,6 +121,19 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: 'callout', get label() { return tNow('slash.callout') }, keywords: ['not', 'uyari', 'ipucu', 'kutu'], icon: '💡', run: (e) => e.chain().focus().wrapIn('callout', { type: 'note' }).run() },
   { id: 'quote', get label() { return tNow('slash.quote') }, keywords: ['alinti', 'quote'], icon: '❝', run: (e) => e.chain().focus().toggleBlockquote().run() },
   { id: 'code', get label() { return tNow('slash.code') }, keywords: ['kod', 'code', 'program'], icon: '{ }', run: (e) => e.chain().focus().toggleCodeBlock().run() },
+  {
+    id: 'query',
+    get label() { return tNow('slash.query') },
+    keywords: ['sorgu', 'query', 'dataview', 'liste', 'tablo', 'filtre'],
+    icon: '⌕',
+    run: (e) => {
+      queryFocus.pending = true
+      e.chain()
+        .focus()
+        .insertContent([{ type: 'codeBlock', attrs: { language: 'query' }, content: [{ type: 'text', text: 'LIST\nSORT updated DESC\nLIMIT 10' }] }, { type: 'paragraph' }])
+        .run()
+    }
+  },
   {
     id: 'math',
     get label() { return tNow('slash.math') },

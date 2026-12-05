@@ -1,4 +1,4 @@
-import type { Backlink, Deck, GraphData, TagCount, TreeNode } from '@shared/types'
+import type { Backlink, Deck, GraphData, QueryRecord, TagCount, TreeNode } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
 import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
@@ -13,6 +13,9 @@ interface Entry {
   links: LinkRef[]
   tags: string[]
   cards: Card[]
+  properties: Record<string, unknown>
+  created?: string
+  updated?: string
 }
 
 function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
@@ -27,17 +30,31 @@ function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
 export class LinkIndex {
   private pages = new Map<string, Entry>()
   private tree: TreeNode[] = []
+  private building: Promise<void> | null = null
 
   async build(vault: Vault): Promise<void> {
     // yeni dizin ayrı kurulur, bitince eskisiyle değiştirilir: tarama sürerken geri bağlantı / graf boş görünmez
-    const tree = await vault.tree()
-    const pages = new Map<string, Entry>()
-    for (const n of flatten(tree)) {
-      const e = await this.read(vault, n.id)
-      if (e) pages.set(n.id, e)
+    const run = (async () => {
+      const tree = await vault.tree()
+      const pages = new Map<string, Entry>()
+      for (const n of flatten(tree)) {
+        const e = await this.read(vault, n.id)
+        if (e) pages.set(n.id, e)
+      }
+      this.tree = tree
+      this.pages = pages
+    })()
+    this.building = run
+    try {
+      await run
+    } finally {
+      if (this.building === run) this.building = null
     }
-    this.tree = tree
-    this.pages = pages
+  }
+
+  /** İlk tarama hâlâ sürüyorsa bitmesini bekler */
+  async whenReady(): Promise<void> {
+    if (this.pages.size === 0 && this.building) await this.building
   }
 
   async update(vault: Vault, id: string): Promise<void> {
@@ -52,7 +69,16 @@ export class LinkIndex {
   private async read(vault: Vault, id: string): Promise<Entry | null> {
     try {
       const p = await vault.read(id)
-      return { title: p.title, path: p.path, links: extractLinks(p.markdown), tags: extractTags(p.markdown, p.meta.tags), cards: extractCards(id, p.markdown) }
+      return {
+        title: p.title,
+        path: p.path,
+        links: extractLinks(p.markdown),
+        tags: extractTags(p.markdown, p.meta.tags),
+        cards: extractCards(id, p.markdown),
+        properties: p.properties ?? {},
+        created: p.meta.created,
+        updated: p.meta.updated
+      }
     } catch (e) {
       log.warn('Link dizinine eklenemedi', e instanceof Error ? e.message : 'bilinmeyen')
       return null
@@ -138,6 +164,37 @@ export class LinkIndex {
       .filter(([, e]) => e.tags.some((t) => foldKey(t) === k))
       .map(([id, e]) => ({ id, title: e.title }))
       .sort((a, b) => a.title.localeCompare(b.title))
+  }
+
+  /** Sorgu bloğu için tüm not kayıtlarını (özellikler, etiketler, tarihler ve çözümlenmiş linklerle) döndürür */
+  queryRecords(): QueryRecord[] {
+    const aliasMap = new Map<string, string[]>()
+    for (const n of flatten(this.tree)) {
+      if (n.aliases?.length) aliasMap.set(n.id, n.aliases)
+    }
+    const out: QueryRecord[] = []
+    for (const [id, e] of this.pages) {
+      const linkSet = new Set<string>()
+      for (const l of e.links) {
+        const resolved = this.resolve(l.target)
+        if (resolved && resolved !== id) linkSet.add(resolved)
+        const raw = splitWikiTarget(l.target).page
+        if (raw && resolved !== id) linkSet.add(raw)
+      }
+      const aliases = aliasMap.get(id)
+      out.push({
+        id,
+        title: e.title,
+        path: e.path,
+        tags: e.tags,
+        properties: e.properties,
+        created: e.created,
+        updated: e.updated,
+        links: [...linkSet],
+        ...(aliases ? { aliases } : {})
+      })
+    }
+    return out
   }
 }
 

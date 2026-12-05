@@ -91,6 +91,8 @@ function block(n: JSONContent): BlockContent[] {
       return [{ type: 'code', lang: (n.attrs?.['language'] as string | null) ?? null, meta: n.attrs?.['lineNumbers'] ? '{lineNumbers}' : null, value: c.map((t) => t.text ?? '').join('') }]
     case 'pdfEmbed':
       return [{ type: 'html', value: `![[${escWiki(String(n.attrs?.['src'] ?? ''))}]]` }]
+    case 'pageEmbed':
+      return [{ type: 'html', value: `![[${escWiki(String(n.attrs?.['target'] ?? ''))}]]` }]
     case 'blockMath':
       return [{ type: 'math', value: String(n.attrs?.['latex'] ?? '') } as unknown as BlockContent]
     case 'image': {

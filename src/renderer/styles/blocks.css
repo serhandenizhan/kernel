@@ -1400,3 +1400,61 @@ mark[data-color='gray'] { --hl: #e3e8ec; }
     transition: none;
   }
 }
+
+/* Sayfa gömmesi ![[Not]]: salt okunur kart, uzunsa solarak kısaltılır */
+.page-embed {
+  margin: 10px 0;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--hover);
+}
+.page-embed.missing {
+  border-left-color: var(--text-3);
+  opacity: 0.75;
+}
+.page-embed.nested {
+  margin: 4px 0;
+  padding: 4px 10px;
+  border-left-width: 2px;
+}
+.page-embed-head {
+  padding: 8px 14px 0;
+}
+.page-embed-title {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.page-embed-title:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.page-embed-body {
+  position: relative;
+  overflow: hidden;
+  padding: 0 14px 6px;
+}
+.page-embed-body.clipped::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 64px;
+  background: linear-gradient(to bottom, transparent, var(--hover));
+  content: '';
+  pointer-events: none;
+}
+.page-embed-content .ProseMirror {
+  outline: none;
+}
+.page-embed-note {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.page-embed-more {
+  margin: 0 0 8px 10px;
+  color: var(--text-3);
+  font-size: 12px;
+}

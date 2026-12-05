@@ -17,6 +17,7 @@ import { FindHighlight } from './nodes/FindHighlight'
 import { SmartPaste } from './paste'
 import { WikiLink } from './nodes/WikiLink'
 import { PdfEmbed } from './nodes/PdfEmbed'
+import { PageEmbed } from './nodes/PageEmbed'
 import { tNow } from '../lib/i18n'
 import { PageRow } from './page-row'
 
@@ -34,6 +35,8 @@ export interface ExtensionOptions {
   placeholder?: string
   /** Salt okunur görünüm (PDF) için düzenleme davranışlarını kapatır */
   readOnly?: boolean
+  /** gömme kartının içindeki editör: iç gömmeler yalnızca link olarak çizilir */
+  nested?: boolean
 }
 
 export function buildExtensions(opts: ExtensionOptions = {}): AnyExtension[] {
@@ -90,7 +93,8 @@ export function buildExtensions(opts: ExtensionOptions = {}): AnyExtension[] {
     KernelImage,
     WikiLink,
     PageRow,
-    PdfEmbed
+    PdfEmbed,
+    PageEmbed.configure({ nested: !!opts.nested })
   ]
   if (!opts.readOnly) list.push(SmartPaste, MathShortcuts, SlashCommand, WikiPicker, Placeholder.configure({ placeholder: opts.placeholder ?? (() => tNow('editor.placeholder')) }))
   return list

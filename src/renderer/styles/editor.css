@@ -712,3 +712,122 @@
 .cover-credit:hover {
   background: rgba(0, 0, 0, 0.55);
 }
+
+/* Özellik paneli: Kernel dışı frontmatter alanları (başlığın altında) */
+.props {
+  margin: 4px 0 18px;
+  font-size: 13px;
+}
+.props-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.props-title:hover {
+  background: var(--hover);
+}
+.props-caret {
+  display: inline-block;
+  font-size: 10px;
+  transition: transform 0.15s;
+}
+.props-caret.open {
+  transform: rotate(90deg);
+}
+.props-count {
+  color: var(--text-3);
+  font-weight: 500;
+}
+.props-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+.props-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 28%) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 4px;
+  border-radius: 6px;
+}
+.props-row:hover {
+  background: var(--hover);
+}
+.props-new {
+  grid-template-columns: minmax(90px, 28%) auto auto auto;
+  justify-content: start;
+  flex-wrap: wrap;
+}
+.props-key {
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.props-value {
+  min-width: 0;
+}
+.props-input,
+.props-kind {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+.props-input:hover,
+.props-kind:hover {
+  border-color: var(--border);
+}
+.props-input:focus {
+  border-color: var(--accent, var(--border));
+  outline: none;
+  background: var(--bg, transparent);
+}
+.props-input::placeholder {
+  color: var(--text-3);
+}
+.props-complex {
+  display: block;
+  overflow: hidden;
+  padding: 4px 6px;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.props-remove {
+  opacity: 0;
+}
+.props-row:hover .props-remove,
+.props-remove:focus-visible,
+.props-new .props-remove {
+  opacity: 1;
+}
+.props-add {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.props-error {
+  grid-column: 1 / -1;
+  color: var(--danger, #c0392b);
+  font-size: 12px;
+}

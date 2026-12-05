@@ -220,6 +220,19 @@ export function registerIpc(): void {
     notifyHome()
     return res
   })
+  h(IPC.pagesSetProperty, async (id: string, key: string, value: unknown) => {
+    const vault = requireVault()
+    try {
+      await history?.snapshot(id, await readFile(vault.pathOf(id), 'utf8'))
+    } catch (e) {
+      log.warn('Anlık görüntü alınamadı', e)
+    }
+    await vault.setProperty(id, key, value)
+    void search?.update(vault, id)
+    // aliases değişince link çözümlemesi de değişir
+    void links?.update(vault, id).then(notifyLinks)
+    notifyHome()
+  })
   h(IPC.pagesCreate, async (parentId: string | null, title?: string) => {
     const node = await requireVault().create(parentId, title)
     notifyHome()

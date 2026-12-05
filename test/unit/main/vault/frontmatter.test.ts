@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { splitFrontmatter, joinFrontmatter, patchFrontmatter } from '../../../../src/main/vault/frontmatter'
+import { splitFrontmatter, joinFrontmatter, patchFrontmatter, setFrontmatterProperty } from '../../../../src/main/vault/frontmatter'
 
 const c = '2026-11-04T10:00:00.000Z'
 const u = '2026-11-04T11:00:00.000Z'
@@ -41,6 +41,22 @@ describe('patchFrontmatter: başka araçların YAML biçimi korunur', () => {
   })
   it('frontmatter yoksa joinFrontmatter gibi davranır', () => {
     expect(patchFrontmatter('düz metin', { id: 'X', created: c, updated: u }, 'b')).toBe(joinFrontmatter({ id: 'X', created: c, updated: u }, 'b'))
+  })
+})
+
+describe('setFrontmatterProperty', () => {
+  it('alanı yerinde ekler / değiştirir / siler; yorumlar ve gövde korunur', () => {
+    const t = '---\n# not\ndurum: taslak\nfacts:\n  rol:\n---\ngövde\n'
+    expect(setFrontmatterProperty(t, 'durum', 'bitti')).toBe('---\n# not\ndurum: bitti\nfacts:\n  rol:\n---\ngövde\n')
+    expect(setFrontmatterProperty(t, 'etiketler', ['a', 'b'])).toBe('---\n# not\ndurum: taslak\nfacts:\n  rol:\netiketler:\n  - a\n  - b\n---\ngövde\n')
+    expect(setFrontmatterProperty(t, 'durum', undefined)).toBe('---\n# not\nfacts:\n  rol:\n---\ngövde\n')
+  })
+  it('frontmatter yoksa oluşturur', () => {
+    expect(setFrontmatterProperty('gövde', 'puan', 5)).toBe('---\npuan: 5\n---\ngövde')
+  })
+  it('Kernel alanına ya da bozuk YAML a yazmayı reddeder', () => {
+    expect(() => setFrontmatterProperty('---\nid: x\n---\n', 'id', 'y')).toThrow()
+    expect(() => setFrontmatterProperty('---\n: : :\n  - [\n---\n', 'a', 'b')).toThrow()
   })
 })
 

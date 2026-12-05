@@ -6,6 +6,7 @@ export const IPC = {
   pagesTree: 'pages:tree',
   pagesRead: 'pages:read',
   pagesWrite: 'pages:write',
+  pagesSetProperty: 'pages:set-property',
   pagesCreate: 'pages:create',
   pagesRename: 'pages:rename',
   pagesMove: 'pages:move',

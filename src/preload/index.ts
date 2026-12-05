@@ -25,7 +25,8 @@ const api: KernelApi = {
     create: inv(IPC.pagesCreate),
     rename: inv(IPC.pagesRename),
     move: inv(IPC.pagesMove),
-    trash: inv(IPC.pagesTrash)
+    trash: inv(IPC.pagesTrash),
+    setProperty: inv(IPC.pagesSetProperty)
   } as KernelApi['pages'],
   attachments: { save: inv(IPC.attachmentsSave), fetchRemote: inv(IPC.attachmentsFetchRemote) } as KernelApi['attachments'],
   search: { query: inv(IPC.searchQuery), recent: inv(IPC.searchRecent) } as KernelApi['search'],

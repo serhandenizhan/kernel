@@ -73,6 +73,8 @@ export interface PageData {
   title: string
   path: string
   meta: PageMeta
+  /** Kernel'in tanımadığı frontmatter alanları (özellik paneli): Obsidian / ikinci beyin alanları */
+  properties?: Record<string, unknown>
   markdown: string
   /** Bozuk frontmatter ya da ikili veri: dosyayı korumak için düzenlenemez */
   readOnly?: boolean
@@ -195,6 +197,8 @@ export interface KernelApi {
     rename(id: string, title: string): Promise<TreeNode>
     move(id: string, parentId: string | null, index: number): Promise<void>
     trash(id: string): Promise<void>
+    /** tek bir özelliği yazar; value undefined ise siler */
+    setProperty(id: string, key: string, value: unknown): Promise<void>
   }
   attachments: {
     save(bytes: Uint8Array, ext: string, nameHint?: string): Promise<string>

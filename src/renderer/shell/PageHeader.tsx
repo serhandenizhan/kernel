@@ -135,6 +135,15 @@ export function PageHeader({ initialMeta }: { initialMeta: PageMeta }) {
             </button>
           )}
           <button
+            className="ghost-btn has-tip"
+            data-testid="add-property"
+            data-tip={tNow('header.addProperty')}
+            aria-label={tNow('header.addProperty')}
+            onClick={() => window.dispatchEvent(new Event('kernel:add-property'))}
+          >
+            <Icon name="list" size={16} />
+          </button>
+          <button
             className={`ghost-btn has-tip pin-btn${pinned ? ' on' : ''}`}
             data-testid="pin-toggle"
             data-tip={pinned ? tNow('header.unpin') : tNow('header.pin')}

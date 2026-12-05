@@ -6,6 +6,7 @@ import { isUntitled } from '@shared/i18n'
 import { kernel } from '../lib/kernel'
 import { PageEditor, activeEditor } from '../editor/Editor'
 import { PageHeader } from './PageHeader'
+import { PropertiesPanel } from './PropertiesPanel'
 import { Backlinks } from './Backlinks'
 
 // Seçili sayfa: başlık alanı + editör
@@ -45,6 +46,7 @@ export function PageView({ pageId, secondary = false }: { pageId?: string; secon
       {!page.readOnly && !secondary && <PageHeader initialMeta={page.meta} />}
       <div className="page-column">
         <TitleField page={page} />
+        {!page.readOnly && !secondary && <PropertiesPanel pageId={page.id} initial={page.properties ?? {}} />}
         <PageEditor page={page} secondary={secondary} />
         <Backlinks pageId={page.id} />
       </div>

@@ -47,6 +47,24 @@ describe('Vault', () => {
     ])
   })
 
+  it('sayfa okunurken Kernel dışı alanlar properties olarak gelir; setProperty yerinde yazar', async () => {
+    writeFileSync(join(root, 'A.md'), '---\n# kişi\ndurum: taslak\nfacts:\n  rol:\n---\ngövde\n')
+    const v = new Vault(root)
+    await v.init()
+    const id = (await v.tree())[0]!.id
+    expect((await v.read(id)).properties).toEqual({ durum: 'taslak', facts: { rol: null } })
+    await v.setProperty(id, 'puan', 4)
+    await v.setProperty(id, 'durum', undefined)
+    const text = readFileSync(join(root, 'A.md'), 'utf8')
+    expect(text).toContain('# kişi')
+    expect(text).toContain('facts:\n  rol:\n')
+    expect(text).toContain('puan: 4')
+    expect(text).not.toContain('durum')
+    expect(text.endsWith('---\ngövde\n')).toBe(true)
+    expect((await v.read(id)).properties).toEqual({ facts: { rol: null }, puan: 4 })
+    await expect(v.setProperty(id, 'id', 'x')).rejects.toThrow()
+  })
+
   it('id olmayan dosyaya kalıcı id ekler', async () => {
     writeFileSync(join(root, 'A.md'), 'gövde')
     const v = new Vault(root)

@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { ulid } from 'ulid'
 import type { PageData, PageMeta, TreeNode, PageSummary } from '@shared/types'
-import { joinFrontmatter, patchFrontmatter, splitFrontmatter } from './frontmatter'
+import { extraKeys, joinFrontmatter, patchFrontmatter, setFrontmatterProperty, splitFrontmatter } from './frontmatter'
 import { foldKey, sanitizeTitle, uniqueName } from './names'
 import { writeAtomic } from './atomic'
 import { loadOrder, saveOrder, type Order } from './order'
@@ -272,7 +272,17 @@ export class Vault {
     full.id = id
     const page: PageData = { id, title: titleOf(abs), path: this.rel(abs), meta: full, markdown: error ? text : body }
     if (error || text.includes('\u0000')) page.readOnly = true
+    else page.properties = extraKeys(meta)
     return page
+  }
+
+  /** Tek bir özelliği frontmatter'a yerinde yazar (undefined: siler); yorumlar ve diğer alanlar korunur */
+  async setProperty(id: string, key: string, value: unknown): Promise<void> {
+    const abs = this.pathOf(id)
+    const current = await readFile(abs, 'utf8')
+    if (splitFrontmatter(current).error || current.includes('\u0000')) throw new Error(mainT('err.readOnly'))
+    const next = setFrontmatterProperty(current, key, value)
+    if (next !== current) await this.writeFile(abs, next)
   }
 
   async write(id: string, input: { markdown: string; meta: PageMeta }): Promise<{ updated: string }> {

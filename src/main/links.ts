@@ -1,6 +1,7 @@
 import type { Backlink, Deck, GraphData, TagCount, TreeNode } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
+import { extractTasks, type TaskItem } from '@core/tasks'
 import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
 import { foldKey } from '@core/fold'
 import type { Vault } from './vault/vault'
@@ -13,6 +14,7 @@ interface Entry {
   links: LinkRef[]
   tags: string[]
   cards: Card[]
+  tasks: TaskItem[]
 }
 
 function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
@@ -27,8 +29,23 @@ function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
 export class LinkIndex {
   private pages = new Map<string, Entry>()
   private tree: TreeNode[] = []
+  private built = false
+  private firstBuild: Promise<void> | null = null
 
-  async build(vault: Vault): Promise<void> {
+  build(vault: Vault): Promise<void> {
+    const job = this.doBuild(vault).finally(() => {
+      this.built = true
+    })
+    if (!this.built && !this.firstBuild) this.firstBuild = job
+    return job
+  }
+
+  /** İlk dizinleme henüz sürüyorsa tamamlanmasını bekler */
+  async whenReady(): Promise<void> {
+    if (!this.built && this.firstBuild) await this.firstBuild
+  }
+
+  private async doBuild(vault: Vault): Promise<void> {
     // yeni dizin ayrı kurulur, bitince eskisiyle değiştirilir: tarama sürerken geri bağlantı / graf boş görünmez
     const tree = await vault.tree()
     const pages = new Map<string, Entry>()
@@ -52,7 +69,14 @@ export class LinkIndex {
   private async read(vault: Vault, id: string): Promise<Entry | null> {
     try {
       const p = await vault.read(id)
-      return { title: p.title, path: p.path, links: extractLinks(p.markdown), tags: extractTags(p.markdown, p.meta.tags), cards: extractCards(id, p.markdown) }
+      return {
+        title: p.title,
+        path: p.path,
+        links: extractLinks(p.markdown),
+        tags: extractTags(p.markdown, p.meta.tags),
+        cards: extractCards(id, p.markdown),
+        tasks: extractTasks(id, p.title, p.markdown)
+      }
     } catch (e) {
       log.warn('Link dizinine eklenemedi', e instanceof Error ? e.message : 'bilinmeyen')
       return null
@@ -110,6 +134,10 @@ export class LinkIndex {
 
   allCards(): Card[] {
     return [...this.pages.values()].flatMap((e) => e.cards)
+  }
+
+  allTasks(): TaskItem[] {
+    return [...this.pages.values()].flatMap((e) => e.tasks)
   }
 
   /** Deste kartları: tüm kasa, tek sayfa, klasör (sayfa + alt sayfaları) ya da etiket */

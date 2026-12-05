@@ -1,4 +1,7 @@
 // Ana süreç, preload ve arayüz arasında paylaşılan tipler
+import type { TaskGroup, TaskGroupKey, TaskItem, TaskPriority } from '../core/tasks'
+
+export type { TaskGroup, TaskGroupKey, TaskItem, TaskPriority }
 
 export interface PageMeta {
   id: string
@@ -248,6 +251,11 @@ export interface KernelApi {
   tags: {
     list(): Promise<TagCount[]>
     pages(tag: string): Promise<{ id: string; title: string }[]>
+  }
+  /** kasadaki görevlerin (- [ ] / - [x]) dizini ve güvenli satır güncellemesi */
+  tasks: {
+    list(): Promise<TaskItem[]>
+    toggle(noteId: string, line: number, expectedRaw: string): Promise<{ ok: boolean }>
   }
   /** ana sayfa verisi (spec §18.2) */
   home: { data(): Promise<HomeData> }

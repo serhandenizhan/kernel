@@ -81,6 +81,24 @@ describe('LinkIndex', () => {
     idx.remove(t)
     expect(idx.graph().nodes.map((n) => n.id)).toEqual([s])
   })
+
+  it('indexes tasks across pages and updates incrementally on page edits and removals', async () => {
+    const a = await page(null, 'Fizik', '- [ ] Ödevi gönder 📅 2026-12-10 #fizik\n- [x] Deney raporu')
+    const b = await page(null, 'Matematik', '- [ ] Türev soruları !!')
+    await idx.build(vault)
+    expect(idx.allTasks().map((t) => ({ noteId: t.noteId, noteTitle: t.noteTitle, text: t.text, done: t.done, due: t.due }))).toEqual([
+      { noteId: a, noteTitle: 'Fizik', text: 'Ödevi gönder', done: false, due: '2026-12-10' },
+      { noteId: a, noteTitle: 'Fizik', text: 'Deney raporu', done: true, due: null },
+      { noteId: b, noteTitle: 'Matematik', text: 'Türev soruları', done: false, due: null }
+    ])
+
+    await vault.write(a, { markdown: '- [x] Ödevi gönder 📅 2026-12-10 #fizik', meta: (await vault.read(a)).meta })
+    await idx.update(vault, a)
+    expect(idx.allTasks().filter((t) => t.noteId === a)).toMatchObject([{ text: 'Ödevi gönder', done: true }])
+
+    idx.remove(b)
+    expect(idx.allTasks().map((t) => t.noteId)).toEqual([a])
+  })
 })
 
 describe('rewriteLinksAfterRelocate', () => {

@@ -53,6 +53,8 @@ export const IPC = {
   linksGraph: 'links:graph',
   tagsList: 'tags:list',
   tagsPages: 'tags:pages',
+  tasksList: 'tasks:list',
+  tasksToggle: 'tasks:toggle',
   eventLinksChanged: 'event:links-changed',
   studyDecks: 'study:decks',
   studySession: 'study:session',

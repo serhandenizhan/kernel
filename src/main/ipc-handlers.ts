@@ -27,6 +27,7 @@ import { log } from './log'
 import { PinStore } from './pins'
 import { ActivityStore } from './activity'
 import { computeHome, localDay } from '@core/home'
+import { toggleTaskInMarkdown } from '@core/tasks'
 import { isReleaseUrl, shouldOffer } from '@core/update'
 import { checkLatestRelease, fetchLatestRelease } from './updates'
 import { installUpdate } from './update-install'
@@ -299,6 +300,36 @@ export function registerIpc(): void {
   })
   h(IPC.studyDueCount, async () => (links && srs ? (await srs.due(links.allCards())).length : 0))
   h(IPC.tagsPages, (tag: string) => links?.pagesWithTag(tag) ?? [])
+  h(IPC.tasksList, async () => {
+    if (!links) return []
+    await links.whenReady()
+    return links.allTasks()
+  })
+  h(IPC.tasksToggle, async (noteId: string, line: number, expectedRaw: string) => {
+    const vault = requireVault()
+    const page = await vault.read(String(noteId))
+    if (page.readOnly) return { ok: false }
+    const res = toggleTaskInMarkdown(page.markdown, Number(line), String(expectedRaw))
+    if (!res.ok) {
+      // satır dışarıda değiştiyse dizini hemen yenile ki arayüz güncel listeyi göstersin
+      await links?.update(vault, page.id)
+      notifyLinks()
+      return { ok: false }
+    }
+    try {
+      await history?.snapshot(page.id, await readFile(vault.pathOf(page.id), 'utf8'))
+    } catch (e) {
+      log.warn('Anlık görüntü alınamadı', e)
+    }
+    await vault.write(page.id, { markdown: res.markdown, meta: page.meta })
+    void search?.update(vault, page.id)
+    await links?.update(vault, page.id)
+    notifyLinks()
+    void activity?.record(page.id).catch((e) => log.warn('Etkinlik kaydedilemedi', e))
+    notifyHome()
+    broadcast(IPC.eventPageChanged, page.id)
+    return { ok: true }
+  })
 
   h(IPC.attachmentsSave, (bytes: Uint8Array, ext: string, nameHint?: string) => requireVault().saveAttachment(bytes, ext, nameHint))
   h(IPC.attachmentsFetchRemote, async (url: string) => {

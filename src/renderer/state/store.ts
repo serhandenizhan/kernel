@@ -47,7 +47,8 @@ interface State {
   closeTab(i: number): void
   openSplit(id: string | null): void
   /** sayfa alanında ne gösterilir: ana sayfa ya da açık sayfa */
-  view: 'home' | 'page' | 'tag' | 'graph' | 'study'
+  view: 'home' | 'page' | 'tag' | 'graph' | 'study' | 'tasks'
+  openTasks(): void
   /** çalışma ekranı açılınca doğrudan başlatılacak deste */
   studyDeck: Deck | null
   openStudy(deck?: Deck): void
@@ -218,6 +219,7 @@ export const useStore = create<State>((set, get) => ({
   graphFocus: null,
   studyDeck: null,
   openStudy: (deck) => set({ view: 'study', studyDeck: deck ?? null, overlay: null }),
+  openTasks: () => set({ view: 'tasks', overlay: null }),
   openGraph: (focus) => set({ view: 'graph', graphFocus: focus, overlay: null }),
   openTag: (tag) => set({ view: 'tag', currentTag: tag, overlay: null }),
   pins: [],

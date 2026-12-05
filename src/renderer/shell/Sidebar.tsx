@@ -89,6 +89,10 @@ export function Sidebar() {
           <Icon name="home" />
           <span>{t('sidebar.home')}</span>
         </button>
+        <button className={`nav-row${view === 'tasks' ? ' active' : ''}`} data-testid="nav-tasks" onClick={() => s().openTasks()}>
+          <Icon name="todo" />
+          <span>{t('tasks.title')}</span>
+        </button>
         <button className={`nav-row${view === 'study' ? ' active' : ''}`} data-testid="nav-study" onClick={() => s().openStudy()}>
           <Icon name="cards" />
           <span>{t('study.title')}</span>

@@ -26,6 +26,7 @@ export const COMMANDS: Command[] = [
   { id: 'daily', label: 'cmd.daily', run: () => void openDailyNote() },
   { id: 'search', label: 'sc.search', keys: '⌘K', run: () => s().setOverlay('search') },
   { id: 'home', label: 'sidebar.home', run: () => s().openHome() },
+  { id: 'tasks', label: 'tasks.title', run: () => s().openTasks() },
   { id: 'study', label: 'cmd.study', run: () => s().openStudy() },
   { id: 'graph', label: 'cmd.graph', run: () => s().openGraph(null) },
   { id: 'local-graph', label: 'cmd.localGraph', enabled: hasPage, run: () => s().openGraph(s().currentId) },

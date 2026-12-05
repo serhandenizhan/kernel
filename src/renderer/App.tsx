@@ -26,6 +26,7 @@ import { HomePage } from './home/HomePage'
 import { TagPage } from './shell/TagPage'
 import { GraphView } from './graph/GraphView'
 import { StudyPage } from './study/StudyPage'
+import { TasksPage } from './tasks/TasksPage'
 import { ErrorBoundary, PageCrashFallback } from './shell/ErrorBoundary'
 
 function useTheme() {
@@ -192,7 +193,7 @@ export function App() {
                 />
               }
             >
-              {overlay === 'guide' ? <GuidePage /> : view === 'home' ? <HomePage /> : view === 'tag' ? <TagPage /> : view === 'graph' ? <GraphView /> : view === 'study' ? <StudyPage /> : <PageView />}
+              {overlay === 'guide' ? <GuidePage /> : view === 'home' ? <HomePage /> : view === 'tag' ? <TagPage /> : view === 'graph' ? <GraphView /> : view === 'study' ? <StudyPage /> : view === 'tasks' ? <TasksPage /> : <PageView />}
             </ErrorBoundary>
           </div>
           {split && view === 'page' && !overlay && (

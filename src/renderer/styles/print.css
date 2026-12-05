@@ -61,6 +61,15 @@ html.printing #root {
 .print-body thead {
   display: table-header-group;
 }
+/* yuvarlak dış çerçeve sayfa sonunda boş kutu bırakır: baskıda yalnızca yatay çizgiler kalır */
+.print-body table {
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.print-body thead th {
+  border-top: 1px solid var(--border);
+}
 
 /* toggle'lar açık basılır, düğmeler gizlenir */
 .print-body .details > button {

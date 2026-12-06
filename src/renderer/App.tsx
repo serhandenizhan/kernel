@@ -4,7 +4,8 @@ import { kernel } from './lib/kernel'
 import { Sidebar } from './shell/Sidebar'
 import { VaultPicker } from './shell/VaultPicker'
 import { Toasts } from './shell/Toasts'
-import { modKey } from './lib/platform'
+import { modKey, isMac } from './lib/platform'
+import { isSlideShortcut } from '@core/keys'
 import { UpdatePrompt } from './shell/UpdatePrompt'
 import { PageView } from './shell/PageView'
 import { SearchPalette } from './shell/SearchPalette'
@@ -15,6 +16,7 @@ import { ExportDialog } from './shell/ExportDialog'
 import { GuidePage } from './guide/GuidePage'
 import { HistoryPanel } from './shell/HistoryPanel'
 import { ImportWizard } from './notion/ImportWizard'
+import { AskVaultPanel } from './shell/AskVaultPanel'
 import { Tour, TipBubble } from './guide/Tour'
 import './guide/tips'
 import { flushAll } from './editor/Editor'
@@ -26,6 +28,9 @@ import { HomePage } from './home/HomePage'
 import { TagPage } from './shell/TagPage'
 import { GraphView } from './graph/GraphView'
 import { StudyPage } from './study/StudyPage'
+import { TasksPage } from './tasks/TasksPage'
+import { SlideShow } from './slides/SlideShow'
+import { CanvasView } from './canvas/CanvasView'
 import { ErrorBoundary, PageCrashFallback } from './shell/ErrorBoundary'
 
 function useTheme() {
@@ -57,6 +62,13 @@ function closeTabOrWindow() {
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // sunum modu modKey'den önce bakılır: Windows'ta Ctrl+Alt, AltGr sayılıp elenir
+      if (isSlideShortcut(e, isMac)) {
+        e.preventDefault()
+        const st = useStore.getState()
+        if (st.view === 'page' && st.currentId) st.setOverlay(st.overlay === 'slides' ? null : 'slides')
+        return
+      }
       if (!modKey(e)) return
       const s = useStore.getState()
       const k = e.key.toLowerCase()
@@ -87,7 +99,7 @@ function useShortcuts() {
       } else if (k === 'w' && !e.shiftKey) {
         e.preventDefault()
         closeTabOrWindow()
-      } else if (k === 'p' && !e.shiftKey) {
+      } else if (k === 'p' && !e.shiftKey && !e.altKey) {
         e.preventDefault()
         s.setOverlay(s.overlay === 'palette' ? null : 'palette')
       } else if (k === 'f' && !e.shiftKey && !e.altKey) {
@@ -99,6 +111,9 @@ function useShortcuts() {
       } else if (k === 'f' && e.shiftKey) {
         e.preventDefault()
         s.toggleFocus()
+      } else if (k === 'a' && e.shiftKey) {
+        e.preventDefault()
+        s.setOverlay(s.overlay === 'ai' ? null : 'ai')
       }
     }
     window.addEventListener('keydown', onKey)
@@ -132,6 +147,7 @@ export function App() {
     // uygulama kapanırken bekleyen kaydı yap
     kernel.app.onFlushRequest(flushAll)
     const off = kernel.events.onTreeChanged(() => void useStore.getState().refreshTree())
+    const offTypes = kernel.events.onTypesChanged(() => void useStore.getState().refreshTypes())
     void kernel.notion.pendingResume().then(setPendingImport).catch(() => undefined)
     const offToast = kernel.events.onToast((m, kind) => useStore.getState().toast(m, kind))
     const offMenu = kernel.events.onMenuCommand((cmd) => {
@@ -145,6 +161,7 @@ export function App() {
     })
     return () => {
       off()
+      offTypes()
       offToast()
       offMenu()
     }
@@ -192,7 +209,7 @@ export function App() {
                 />
               }
             >
-              {overlay === 'guide' ? <GuidePage /> : view === 'home' ? <HomePage /> : view === 'tag' ? <TagPage /> : view === 'graph' ? <GraphView /> : view === 'study' ? <StudyPage /> : <PageView />}
+              {overlay === 'guide' ? <GuidePage /> : view === 'home' ? <HomePage /> : view === 'tag' ? <TagPage /> : view === 'graph' ? <GraphView /> : view === 'study' ? <StudyPage /> : view === 'tasks' ? <TasksPage /> : currentId?.startsWith('canvas:') ? <CanvasView canvasId={currentId} /> : <PageView />}
             </ErrorBoundary>
           </div>
           {split && view === 'page' && !overlay && (
@@ -201,7 +218,7 @@ export function App() {
                 ×
               </button>
               <ErrorBoundary resetKey={split} fallback={null}>
-                <PageView pageId={split} secondary />
+                {split.startsWith('canvas:') ? <CanvasView canvasId={split} secondary /> : <PageView pageId={split} secondary />}
               </ErrorBoundary>
             </div>
           )}
@@ -213,8 +230,10 @@ export function App() {
       {overlay === 'palette' && <CommandPalette />}
       {overlay === 'settings' && <SettingsDialog />}
       {overlay === 'export' && <ExportDialog />}
+      {overlay === 'slides' && <SlideShow />}
       {overlay === 'history' && <HistoryPanel />}
       {overlay === 'notion' && <ImportWizard resume={resumeImport} />}
+      {overlay === 'ai' && <AskVaultPanel />}
       {pendingImport && overlay !== 'notion' && (
         <div className="resume-banner glass" data-testid="notion-resume-banner">
           {tNow('notion.resumeBanner')}

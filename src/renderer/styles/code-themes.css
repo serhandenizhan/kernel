@@ -18,7 +18,7 @@
 :root[data-code-theme='classic-light'] .code-chunk pre span {
   color: var(--shiki-github-light);
 }
-:root[data-code-theme='classic-light'] .code-block:not(.chart-wrap):not(.mermaid-block) {
+:root[data-code-theme='classic-light'] .code-block:not(.chart-wrap):not(.mermaid-block):not(.query-wrap) {
   --code-bg: #e6edf1;
   --code-border: rgba(20, 35, 43, 0.13);
   --text: #14232b;
@@ -33,7 +33,7 @@
 :root[data-code-theme='classic-dark'] .code-chunk pre span {
   color: var(--shiki-github-dark);
 }
-:root[data-code-theme='classic-dark'] .code-block:not(.chart-wrap):not(.mermaid-block) {
+:root[data-code-theme='classic-dark'] .code-block:not(.chart-wrap):not(.mermaid-block):not(.query-wrap) {
   --code-bg: #151b21;
   --code-border: rgba(230, 237, 241, 0.09);
   --text: #e6edf1;
@@ -48,7 +48,7 @@
 :root[data-code-theme='claude-light'] .code-chunk pre span {
   color: var(--shiki-claude-light);
 }
-:root[data-code-theme='claude-light'] .code-block:not(.chart-wrap):not(.mermaid-block) {
+:root[data-code-theme='claude-light'] .code-block:not(.chart-wrap):not(.mermaid-block):not(.query-wrap) {
   --code-bg: #faf9f5;
   --code-border: rgba(61, 57, 41, 0.16);
   --text: #3d3929;
@@ -63,7 +63,7 @@
 :root[data-code-theme='claude-dark'] .code-chunk pre span {
   color: var(--shiki-claude-dark);
 }
-:root[data-code-theme='claude-dark'] .code-block:not(.chart-wrap):not(.mermaid-block) {
+:root[data-code-theme='claude-dark'] .code-block:not(.chart-wrap):not(.mermaid-block):not(.query-wrap) {
   --code-bg: #262624;
   --code-border: rgba(232, 230, 220, 0.12);
   --text: #e8e6dc;
@@ -78,7 +78,7 @@
 :root[data-code-theme='dracula'] .code-chunk pre span {
   color: var(--shiki-dracula);
 }
-:root[data-code-theme='dracula'] .code-block:not(.chart-wrap):not(.mermaid-block) {
+:root[data-code-theme='dracula'] .code-block:not(.chart-wrap):not(.mermaid-block):not(.query-wrap) {
   --code-bg: #282a36;
   --code-border: rgba(248, 248, 242, 0.12);
   --text: #f8f8f2;
@@ -93,7 +93,7 @@
 :root[data-code-theme='solarized-light'] .code-chunk pre span {
   color: var(--shiki-solarized-light);
 }
-:root[data-code-theme='solarized-light'] .code-block:not(.chart-wrap):not(.mermaid-block) {
+:root[data-code-theme='solarized-light'] .code-block:not(.chart-wrap):not(.mermaid-block):not(.query-wrap) {
   --code-bg: #fdf6e3;
   --code-border: rgba(88, 110, 117, 0.24);
   --text: #586e75;

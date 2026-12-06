@@ -36,6 +36,7 @@ import './styles/blocks.css'
 import './styles/code-themes.css'
 import './styles/home.css'
 import './styles/print.css'
+import './styles/canvas.css'
 
 // platforma özgü stiller için (Windows'ta opak zemin, trafik ışığı boşluğu yok)
 document.documentElement.dataset['platform'] = window.kernel?.app.platform ?? 'darwin'

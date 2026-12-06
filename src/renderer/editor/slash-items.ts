@@ -5,6 +5,8 @@ import { useMathEdit } from './ui/math-state'
 import { tNow } from '../lib/i18n'
 import { CHART_TYPES, defaultChart, serializeChart, type ChartType } from '@core/charts/spec'
 import { chartFocus, typeLabel } from './ui/ChartBlock'
+import { queryFocus } from './ui/QueryBlock'
+import { defaultView, serializeView } from '@core/views/spec'
 
 export interface SlashItem {
   id: string
@@ -121,6 +123,19 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: 'quote', get label() { return tNow('slash.quote') }, keywords: ['alinti', 'quote'], icon: '❝', run: (e) => e.chain().focus().toggleBlockquote().run() },
   { id: 'code', get label() { return tNow('slash.code') }, keywords: ['kod', 'code', 'program'], icon: '{ }', run: (e) => e.chain().focus().toggleCodeBlock().run() },
   {
+    id: 'query',
+    get label() { return tNow('slash.query') },
+    keywords: ['sorgu', 'query', 'dataview', 'filtre'],
+    icon: '⌕',
+    run: (e) => {
+      queryFocus.pending = true
+      e.chain()
+        .focus()
+        .insertContent([{ type: 'codeBlock', attrs: { language: 'query' }, content: [{ type: 'text', text: 'LIST\nSORT updated DESC\nLIMIT 10' }] }, { type: 'paragraph' }])
+        .run()
+    }
+  },
+  {
     id: 'math',
     get label() { return tNow('slash.math') },
     keywords: ['formul', 'denklem', 'latex', 'math'],
@@ -153,5 +168,17 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: 'pdf', get label() { return tNow('slash.pdf') }, keywords: ['pdf', 'slayt', 'belge', 'dosya'], icon: '📄', run: (e) => pickFiles(e, 'application/pdf') },
   { id: 'table', get label() { return tNow('slash.table') }, keywords: ['tablo', 'table'], icon: '▦', run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   { id: 'divider', get label() { return tNow('slash.divider') }, keywords: ['cizgi', 'ayirici', 'divider', 'hr'], icon: '—', run: (e) => e.chain().focus().setHorizontalRule().run() },
+  {
+    id: 'db-view',
+    get label() { return tNow('slash.dbView') },
+    keywords: ['veritabani', 'database', 'tablo', 'pano', 'kanban', 'takvim', 'view', 'gorunum'],
+    icon: '⊞',
+    run: (e) => {
+      e.chain()
+        .focus()
+        .insertContent([{ type: 'codeBlock', attrs: { language: 'kernel-view' }, content: [{ type: 'text', text: serializeView(defaultView()) }] }, { type: 'paragraph' }])
+        .run()
+    }
+  },
   ...CHART_TYPES.map(chartItem)
 ]

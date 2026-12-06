@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_SETTINGS, type Deck, type Settings, type TreeNode, type UpdateOffer } from '@shared/types'
+import { DEFAULT_SETTINGS, type Deck, type Settings, type TagTypeMap, type TagTypeSchema, type TreeNode, type UpdateOffer } from '@shared/types'
 import { kernel } from '../lib/kernel'
 
 export interface Toast {
@@ -24,7 +24,7 @@ interface State {
   /** köşedeki güncelleme penceresinde gösterilen sürüm (açılış denetimi ya da ayarlardan elle denetim) */
   updateOffer: UpdateOffer | null
   setUpdateOffer(offer: UpdateOffer | null): void
-  overlay: 'search' | 'settings' | 'export' | 'guide' | 'history' | 'notion' | 'palette' | null
+  overlay: 'search' | 'settings' | 'export' | 'guide' | 'history' | 'notion' | 'palette' | 'slides' | 'ai' | null
   /** odak modu: kenar çubuğu, içindekiler ve araç çubukları gizli */
   focusMode: boolean
   /** sayfa içi arama çubuğu (⌘F); nonce: açıkken yeniden basılınca kutuyu seçmek için */
@@ -47,7 +47,8 @@ interface State {
   closeTab(i: number): void
   openSplit(id: string | null): void
   /** sayfa alanında ne gösterilir: ana sayfa ya da açık sayfa */
-  view: 'home' | 'page' | 'tag' | 'graph' | 'study'
+  view: 'home' | 'page' | 'tag' | 'graph' | 'study' | 'tasks'
+  openTasks(): void
   /** çalışma ekranı açılınca doğrudan başlatılacak deste */
   studyDeck: Deck | null
   openStudy(deck?: Deck): void
@@ -62,7 +63,14 @@ interface State {
   pins: string[]
   togglePin(id: string): Promise<void>
   setPins(ids: string[]): Promise<void>
+  /** etiket tür şemaları (.kernel/types.json) */
+  tagTypes: TagTypeMap
+  refreshTypes(): Promise<void>
+  setTagType(tag: string, schema: TagTypeSchema): Promise<void>
+  removeTagType(tag: string): Promise<void>
   createPage(parentId: string | null): Promise<void>
+  createCanvas(parentId: string | null): Promise<void>
+  replaceNodeId(oldId: string, newId: string): void
   setSettings(patch: Partial<Settings>): Promise<void>
   toggleSidebar(): void
   toggleToc(): void
@@ -129,7 +137,13 @@ export const useStore = create<State>((set, get) => ({
       set({ ready: true, vaultPath: null })
       return
     }
-    const [settings, tree, pins, recent] = await Promise.all([kernel.settings.get(), kernel.pages.tree(), kernel.pins.list().catch(() => []), kernel.search.recent().catch(() => [])])
+    const [settings, tree, pins, recent, tagTypes] = await Promise.all([
+      kernel.settings.get(),
+      kernel.pages.tree(),
+      kernel.pins.list().catch(() => []),
+      kernel.search.recent().catch(() => []),
+      kernel.types.list().catch(() => ({}))
+    ])
     // son açık sayfa: son açılanlardan ağaçta hâlâ var olan ilki, yoksa ilk sayfa
     const last = recent.find((r) => findNode(tree, r.id))?.id
     const saved = loadTabs(info.path, tree)
@@ -141,6 +155,7 @@ export const useStore = create<State>((set, get) => ({
       settings,
       tree,
       pins,
+      tagTypes,
       currentId,
       tabs: saved?.tabs ?? [],
       activeTab: saved?.activeTab ?? 0,
@@ -199,6 +214,22 @@ export const useStore = create<State>((set, get) => ({
     set({ currentId: node.id, view: 'page' })
   },
 
+  async createCanvas(parentId) {
+    const node = await kernel.canvas.create(parentId)
+    if (parentId) set((s) => ({ expanded: { ...s.expanded, [parentId]: true } }))
+    await get().refreshTree()
+    set({ currentId: node.id, view: 'page' })
+  },
+
+  replaceNodeId(oldId, newId) {
+    if (oldId === newId) return
+    set((s) => ({
+      currentId: s.currentId === oldId ? newId : s.currentId,
+      split: s.split === oldId ? newId : s.split,
+      tabs: s.tabs.map((id) => (id === oldId ? newId : id))
+    }))
+  },
+
   async setSettings(patch) {
     // önce arayüzü güncelle (kontrollü bileşenler geri sıçramasın), sonra diske yaz
     set((s) => ({ settings: { ...s.settings, ...patch } }))
@@ -218,6 +249,7 @@ export const useStore = create<State>((set, get) => ({
   graphFocus: null,
   studyDeck: null,
   openStudy: (deck) => set({ view: 'study', studyDeck: deck ?? null, overlay: null }),
+  openTasks: () => set({ view: 'tasks', overlay: null }),
   openGraph: (focus) => set({ view: 'graph', graphFocus: focus, overlay: null }),
   openTag: (tag) => set({ view: 'tag', currentTag: tag, overlay: null }),
   pins: [],
@@ -230,6 +262,19 @@ export const useStore = create<State>((set, get) => ({
   async setPins(ids) {
     set({ pins: ids })
     await kernel.pins.set(ids)
+  },
+  tagTypes: {},
+  async refreshTypes() {
+    const tagTypes = await kernel.types.list().catch(() => get().tagTypes)
+    set({ tagTypes })
+  },
+  async setTagType(tag, schema) {
+    const tagTypes = await kernel.types.set(tag, schema)
+    set({ tagTypes })
+  },
+  async removeTagType(tag) {
+    const tagTypes = await kernel.types.remove(tag)
+    set({ tagTypes })
   },
 
   setUpdateOffer(offer) {

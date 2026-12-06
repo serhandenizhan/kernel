@@ -81,6 +81,40 @@ describe('LinkIndex', () => {
     idx.remove(t)
     expect(idx.graph().nodes.map((n) => n.id)).toEqual([s])
   })
+
+  it('indexes tasks across pages and updates incrementally on page edits and removals', async () => {
+    const a = await page(null, 'Fizik', '- [ ] Ödevi gönder 📅 2026-12-10 #fizik\n- [x] Deney raporu')
+    const b = await page(null, 'Matematik', '- [ ] Türev soruları !!')
+    await idx.build(vault)
+    expect(idx.allTasks().map((t) => ({ noteId: t.noteId, noteTitle: t.noteTitle, text: t.text, done: t.done, due: t.due }))).toEqual([
+      { noteId: a, noteTitle: 'Fizik', text: 'Ödevi gönder', done: false, due: '2026-12-10' },
+      { noteId: a, noteTitle: 'Fizik', text: 'Deney raporu', done: true, due: null },
+      { noteId: b, noteTitle: 'Matematik', text: 'Türev soruları', done: false, due: null }
+    ])
+
+    await vault.write(a, { markdown: '- [x] Ödevi gönder 📅 2026-12-10 #fizik', meta: (await vault.read(a)).meta })
+    await idx.update(vault, a)
+    expect(idx.allTasks().filter((t) => t.noteId === a)).toMatchObject([{ text: 'Ödevi gönder', done: true }])
+
+    idx.remove(b)
+    expect(idx.allTasks().map((t) => t.noteId)).toEqual([a])
+  })
+
+  it('builds queryRecords with properties, tags, dates, and resolved links', async () => {
+    const target = await page(null, 'Hedef', '')
+    const src = await page(null, 'Görev', '[[Hedef]] #proje')
+    await vault.setProperty(src, 'durum', 'aktif')
+    await vault.setProperty(src, 'oncelik', 2)
+    await idx.build(vault)
+    const rec = idx.queryRecords().find((r) => r.id === src)
+    expect(rec).toBeDefined()
+    expect(rec?.title).toBe('Görev')
+    expect(rec?.tags).toEqual(['proje'])
+    expect(rec?.properties).toMatchObject({ durum: 'aktif', oncelik: 2 })
+    expect(rec?.links).toContain(target)
+    expect(rec?.created).toBeTruthy()
+    expect(rec?.updated).toBeTruthy()
+  })
 })
 
 describe('rewriteLinksAfterRelocate', () => {

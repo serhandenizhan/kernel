@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isModKey, keyLabel } from '@core/keys'
+import { isModKey, isSlideShortcut, keyLabel } from '@core/keys'
 
 describe('keyLabel', () => {
   it('keeps macOS symbols on a Mac', () => {
@@ -27,5 +27,18 @@ describe('isModKey', () => {
   })
   it('ignores AltGr (Ctrl+Alt) on Windows so characters like \\ | @ can be typed', () => {
     expect(isModKey(ev({ ctrlKey: true, altKey: true }), false)).toBe(false)
+  })
+})
+
+describe('isSlideShortcut', () => {
+  const ev = (o: object) => ({ metaKey: false, ctrlKey: false, altKey: true, shiftKey: false, code: 'KeyP', key: 'p', ...o })
+  it('accepts ⌘⌥P on a Mac (Alt+P produces π) and Ctrl+Alt+P on Windows', () => {
+    expect(isSlideShortcut(ev({ metaKey: true, key: 'π' }), true)).toBe(true)
+    expect(isSlideShortcut(ev({ ctrlKey: true }), false)).toBe(true)
+  })
+  it('ignores AltGr+P when the layout types a character, and other combinations', () => {
+    expect(isSlideShortcut(ev({ ctrlKey: true, key: 'ö' }), false)).toBe(false)
+    expect(isSlideShortcut(ev({ ctrlKey: true, shiftKey: true }), false)).toBe(false)
+    expect(isSlideShortcut(ev({ ctrlKey: true, altKey: false }), false)).toBe(false)
   })
 })

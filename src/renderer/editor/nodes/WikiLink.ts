@@ -1,5 +1,6 @@
 import { Node, mergeAttributes } from '@tiptap/core'
-import { resolveWikiTarget } from '@core/wiki'
+import { foldKey } from '@core/fold'
+import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
 import { useStore } from '../../state/store'
 import { tNow } from '../../lib/i18n'
 import { toVaultUrl } from '@core/vault-url'
@@ -19,14 +20,57 @@ function findNode(nodes: TreeNode[], id: string): TreeNode | null {
   return null
 }
 
-/** [[Hedef]] linkini açar; sayfa yoksa oluşturur (spec §12). "Üst/Ad" biçiminde üst sayfa varsa altına açılır. */
+/** Açık editörde metni `heading` olan ilk başlığa kaydırır; sayfa yüklenene kadar kısa süre yeniden dener */
+function scrollToHeading(heading: string, tries = 20): void {
+  const want = foldKey(heading)
+  const hit = [...document.querySelectorAll<HTMLElement>('.ProseMirror :is(h1,h2,h3,h4,h5,h6)')].find((h) => foldKey(h.textContent ?? '') === want)
+  if (hit) hit.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  else if (tries > 0) setTimeout(() => scrollToHeading(heading, tries - 1), 100)
+}
+
+/** Açık editörde `blockId` kimlikli bloğa kaydırır ve kısa süre vurgular; sayfa yüklenene kadar yeniden dener */
+function scrollToBlock(blockId: string, expectedPageId?: string, tries = 20): void {
+  if (expectedPageId && useStore.getState().currentId !== expectedPageId) {
+    if (tries > 0) setTimeout(() => scrollToBlock(blockId, expectedPageId, tries - 1), 100)
+    return
+  }
+  const want = blockId.toLowerCase()
+  // yalnızca ana editördeki bloğu seç (gömülü kartların içindeki kopyaları atla)
+  const hit = [...document.querySelectorAll<HTMLElement>(`.kernel-editor [data-block-id="${CSS.escape(want)}"]`)].find((el) => !el.closest('.page-embed'))
+  if (hit) {
+    // liste öğesi veya alıntı içindeyse üst bloğu görünür alana kaydır
+    const box = hit.closest<HTMLElement>('li, blockquote') ?? hit
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    // vurgu sınıfı ProseMirror süslemesiyle verilir (caret/seçim işlemleri silmesin)
+    window.dispatchEvent(new CustomEvent('kernel:flash-block', { detail: want }))
+  } else if (tries > 0) {
+    setTimeout(() => scrollToBlock(blockId, expectedPageId, tries - 1), 100)
+  }
+}
+
+/** [[Hedef]] / [[Hedef#Başlık]] / [[Hedef#^blok]] linkini açar; sayfa yoksa oluşturur (spec §12). "Üst/Ad" biçiminde üst sayfa varsa altına açılır. */
 export async function openWikiTarget(target: string, newTab = false): Promise<void> {
   const s = useStore.getState()
-  const id = resolveWikiTarget(s.tree, target)
-  if (id) return newTab ? s.openInNewTab(id) : s.openPage(id)
-  const parts = target.split('/').map((p) => p.trim()).filter(Boolean)
+  const { page, heading, blockId } = splitWikiTarget(target)
+  // [[#Başlık]] / [[#^blok]]: aynı sayfada hedefe git
+  if (!page) {
+    if (heading) scrollToHeading(heading, 0)
+    else if (blockId) scrollToBlock(blockId, undefined, 0)
+    return
+  }
+  const id = resolveWikiTarget(s.tree, page)
+  if (id) {
+    if (newTab) s.openInNewTab(id)
+    else s.openPage(id)
+    if (!newTab) {
+      if (heading) scrollToHeading(heading)
+      else if (blockId) scrollToBlock(blockId, id)
+    }
+    return
+  }
+  const parts = page.split('/').map((p) => p.trim()).filter(Boolean)
   const title = parts.pop()
-  if (!title) return s.toast(tNow('editor.pageNotFound', { target }), 'error')
+  if (!title) return s.toast(tNow('editor.pageNotFound', { target: page }), 'error')
   const parentId = parts.length ? resolveWikiTarget(s.tree, parts.join('/')) : null
   try {
     const node = await kernel.pages.create(parentId, title)

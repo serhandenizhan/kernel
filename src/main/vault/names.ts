@@ -30,7 +30,7 @@ export { foldKey }
 const key = foldKey
 
 // APFS varsayılan olarak büyük/küçük harfe duyarsızdır; karşılaştırma buna göre yapılır
-export async function uniqueName(dir: string, base: string, ext: '.md' | '', taken: Set<string> = new Set()): Promise<string> {
+export async function uniqueName(dir: string, base: string, ext: '.md' | '.canvas' | '', taken: Set<string> = new Set()): Promise<string> {
   let existing: string[] = []
   try {
     existing = await readdir(dir)

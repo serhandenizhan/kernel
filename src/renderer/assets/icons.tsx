@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 export const ICON_NAMES = ['home', 'plus', 'doc', 'template', 'grid', 'search', 'settings', 'help', 'pin', 'chevron-down', 'chevron-right', 'download', 'image', 'graph', 'cards', 'sidebar', 'smile', 'cover',
   'grip', 'bold', 'italic', 'underline', 'strike', 'code', 'sigma', 'link', 'highlight', 'text', 'h1', 'h2', 'h3',
   'list', 'list-ordered', 'todo', 'quote', 'toggle', 'code-block', 'duplicate', 'trash', 'turn-into', 'card',
-  'row-above', 'row-below', 'col-left', 'col-right', 'row-remove', 'col-remove', 'align-left', 'align-center', 'align-right', 'table-header', 'close', 'arrow-up', 'arrow-down', 'check', 'spinner', 'alert', 'edit-dot'] as const
+  'row-above', 'row-below', 'col-left', 'col-right', 'row-remove', 'col-remove', 'align-left', 'align-center', 'align-right', 'table-header', 'close', 'arrow-up', 'arrow-down', 'check', 'spinner', 'alert', 'edit-dot', 'canvas'] as const
 export type IconName = (typeof ICON_NAMES)[number]
 
 const PATHS: Record<IconName, ReactNode> = {
@@ -222,6 +222,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <rect x="2" y="3" width="12" height="10" rx="2" />
       <circle cx="6" cy="6.8" r="1.2" />
       <path d="m2.8 12.2 3.7-3.7 2.6 2.6 1.7-1.7 2.4 2.4" strokeLinejoin="round" />
+    </>
+  ),
+  canvas: (
+    <>
+      <rect x="2" y="2.5" width="5" height="4.5" rx="1" />
+      <rect x="9" y="9" width="5" height="4.5" rx="1" />
+      <path d="M7 4.7h2.5a1.5 1.5 0 0 1 1.5 1.5V9" strokeLinecap="round" strokeLinejoin="round" />
     </>
   )
 }

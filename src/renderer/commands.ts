@@ -3,6 +3,7 @@ import { normalizeTr } from '@core/normalize-tr'
 import { tNow } from './lib/i18n'
 import { useStore } from './state/store'
 import { createLectureNote } from './shell/NewMenu'
+import { openDailyNote } from './shell/daily-note'
 
 export interface Command {
   id: string
@@ -22,12 +23,16 @@ export const COMMANDS: Command[] = [
   { id: 'new-page', label: 'sc.newPage', keys: '⌘N', run: () => void s().createPage(null) },
   { id: 'new-child', label: 'sc.newChild', keys: '⌘⇧N', enabled: hasPage, run: () => void s().createPage(s().currentId) },
   { id: 'lecture', label: 'sidebar.lecture', run: () => void createLectureNote() },
+  { id: 'daily', label: 'cmd.daily', run: () => void openDailyNote() },
   { id: 'search', label: 'sc.search', keys: '⌘K', run: () => s().setOverlay('search') },
+  { id: 'ai-ask', label: 'ai.title', keys: '⌘⇧A', run: () => s().setOverlay('ai') },
   { id: 'home', label: 'sidebar.home', run: () => s().openHome() },
+  { id: 'tasks', label: 'tasks.title', run: () => s().openTasks() },
   { id: 'study', label: 'cmd.study', run: () => s().openStudy() },
   { id: 'graph', label: 'cmd.graph', run: () => s().openGraph(null) },
   { id: 'local-graph', label: 'cmd.localGraph', enabled: hasPage, run: () => s().openGraph(s().currentId) },
   { id: 'export', label: 'cmd.export', keys: '⌘E', enabled: hasPage, run: () => s().setOverlay('export') },
+  { id: 'slides', label: 'cmd.slides', keys: '⌘⌥P', enabled: hasPage, run: () => s().setOverlay('slides') },
   { id: 'focus', label: 'sc.focus', keys: '⌘⇧F', run: () => s().toggleFocus() },
   { id: 'sidebar', label: 'sc.sidebar', keys: '⌘\\', run: () => s().toggleSidebar() },
   { id: 'toc', label: 'sc.toc', keys: '⌘⇧T', run: () => s().toggleToc() },

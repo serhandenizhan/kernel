@@ -25,8 +25,14 @@ const api: KernelApi = {
     create: inv(IPC.pagesCreate),
     rename: inv(IPC.pagesRename),
     move: inv(IPC.pagesMove),
-    trash: inv(IPC.pagesTrash)
+    trash: inv(IPC.pagesTrash),
+    setProperty: inv(IPC.pagesSetProperty)
   } as KernelApi['pages'],
+  canvas: {
+    create: inv(IPC.canvasCreate),
+    read: inv(IPC.canvasRead),
+    write: inv(IPC.canvasWrite)
+  } as KernelApi['canvas'],
   attachments: { save: inv(IPC.attachmentsSave), fetchRemote: inv(IPC.attachmentsFetchRemote) } as KernelApi['attachments'],
   search: { query: inv(IPC.searchQuery), recent: inv(IPC.searchRecent) } as KernelApi['search'],
   pdf: { export: inv(IPC.pdfExport) } as KernelApi['pdf'],
@@ -46,7 +52,11 @@ const api: KernelApi = {
   pins: { list: inv(IPC.pinsList), set: inv(IPC.pinsSet) } as KernelApi['pins'],
   home: { data: inv(IPC.homeData) } as KernelApi['home'],
   links: { backlinks: inv(IPC.linksBacklinks), graph: inv(IPC.linksGraph) } as KernelApi['links'],
-  tags: { list: inv(IPC.tagsList), pages: inv(IPC.tagsPages) } as KernelApi['tags'],
+  tags: { list: inv(IPC.tagsList), pages: inv(IPC.tagsPages), forPage: inv(IPC.tagsForPage) } as KernelApi['tags'],
+  tasks: { list: inv(IPC.tasksList), toggle: inv(IPC.tasksToggle) } as KernelApi['tasks'],
+  query: { records: inv(IPC.queryRecords) } as KernelApi['query'],
+  types: { list: inv(IPC.typesList), set: inv(IPC.typesSet), remove: inv(IPC.typesRemove) } as KernelApi['types'],
+  views: { rows: inv(IPC.viewsRows), createNote: inv(IPC.viewsCreateNote) } as KernelApi['views'],
   study: { decks: inv(IPC.studyDecks), session: inv(IPC.studySession), review: inv(IPC.studyReview), dueCount: inv(IPC.studyDueCount) } as KernelApi['study'],
   templates: { list: inv(IPC.templatesList), create: inv(IPC.templatesCreate), saveAs: inv(IPC.templatesSaveAs) } as KernelApi['templates'],
   backup: { now: inv(IPC.backupNow), status: inv(IPC.backupStatus), chooseFolder: inv(IPC.backupChooseFolder) } as KernelApi['backup'],
@@ -58,6 +68,13 @@ const api: KernelApi = {
     pick: inv(IPC.unsplashPick),
     open: inv(IPC.unsplashOpen)
   } as KernelApi['unsplash'],
+  ai: {
+    status: inv(IPC.aiStatus),
+    setKey: inv(IPC.aiSetKey),
+    ask: inv(IPC.aiAsk),
+    cancel: inv(IPC.aiCancel),
+    onStream: (cb: (ev: never) => void) => on(IPC.aiStream, cb)
+  } as KernelApi['ai'],
   updates: {
     check: inv(IPC.updatesCheck),
     open: inv(IPC.updatesOpen),
@@ -85,7 +102,8 @@ const api: KernelApi = {
     onToast: (cb) => on(IPC.eventToast, cb),
     onMenuCommand: (cb) => on(IPC.eventMenuCommand, cb),
     onHomeChanged: (cb) => on(IPC.eventHomeChanged, cb),
-    onLinksChanged: (cb) => on(IPC.eventLinksChanged, cb)
+    onLinksChanged: (cb) => on(IPC.eventLinksChanged, cb),
+    onTypesChanged: (cb) => on(IPC.eventTypesChanged, cb)
   }
 }
 

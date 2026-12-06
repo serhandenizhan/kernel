@@ -29,6 +29,14 @@ export async function saveUnsplashKey(key: string): Promise<void> {
   await updateConfigAt(configFile(), { unsplashKey: key.trim() })
 }
 
+export async function readAnthropicKey(): Promise<string> {
+  return (await readConfigAt(configFile())).anthropicKey ?? ''
+}
+
+export async function saveAnthropicKey(key: string): Promise<void> {
+  await updateConfigAt(configFile(), { anthropicKey: key.trim() })
+}
+
 export function defaultVaultPath(): string {
   return join(app.getPath('documents'), 'Kernel')
 }

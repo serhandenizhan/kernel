@@ -53,6 +53,23 @@ export function PageTree({ onRequestIcon, onRequestExport }: { onRequestIcon(id:
 
   const menuItems = (node: TreeNode): MenuItem[] => {
     const s = useStore.getState()
+    if (node.kind === 'canvas') {
+      return [
+        { label: s.pins.includes(node.id) ? tNow('tree.unpin') : tNow('tree.pin'), onSelect: () => void s.togglePin(node.id) },
+        { label: tNow('tree.rename'), onSelect: () => s.setRenaming(node.id) },
+        { label: tNow(isMac ? 'tree.reveal' : 'tree.revealWin'), onSelect: () => void kernel.vault.reveal(node.id) },
+        {
+          label: tNow(isMac ? 'tree.trash' : 'tree.trashWin'),
+          danger: true,
+          separatorBefore: true,
+          onSelect: async () => {
+            await kernel.pages.trash(node.id)
+            await s.refreshTree()
+            s.toast(tNow(isMac ? 'tree.trashed' : 'tree.trashedWin', { name: node.title }))
+          }
+        }
+      ]
+    }
     return [
       { label: tNow('tree.newChild'), onSelect: () => void s.createPage(node.id) },
       { label: s.pins.includes(node.id) ? tNow('tree.unpin') : tNow('tree.pin'), onSelect: () => void s.togglePin(node.id) },
@@ -171,25 +188,27 @@ function Row({
         >
           {hasChildren ? '▶' : ''}
         </span>
-        <span className="tree-icon">{node.icon ? <PageIcon icon={node.icon} size={16} /> : <Icon name="doc" size={14} />}</span>
+        <span className="tree-icon">{node.icon ? <PageIcon icon={node.icon} size={16} /> : <Icon name={node.kind === 'canvas' ? 'canvas' : 'doc'} size={14} />}</span>
         {renaming ? (
           <RenameInput node={node} />
         ) : (
           <span className="tree-title">{node.title}</span>
         )}
-        <span className="row-actions">
-          <button
-            className="icon-btn"
-            data-testid="add-child"
-            title={tNow('tree.addChild')}
-            onClick={(e) => {
-              e.stopPropagation()
-              void useStore.getState().createPage(node.id)
-            }}
-          >
-            +
-          </button>
-        </span>
+        {node.kind !== 'canvas' && (
+          <span className="row-actions">
+            <button
+              className="icon-btn"
+              data-testid="add-child"
+              title={tNow('tree.addChild')}
+              onClick={(e) => {
+                e.stopPropagation()
+                void useStore.getState().createPage(node.id)
+              }}
+            >
+              +
+            </button>
+          </span>
+        )}
       </div>
       {open && node.children.map((c) => <Row key={c.id} node={c} depth={depth + 1} drag={drag} setDrag={setDrag} onDrop={onDrop} onMenu={onMenu} />)}
     </>
@@ -202,7 +221,8 @@ function RenameInput({ node }: { node: TreeNode }) {
     const s = useStore.getState()
     s.setRenaming(null)
     if (commit && value.trim() && value !== node.title) {
-      await kernel.pages.rename(node.id, value.trim())
+      const renamed = await kernel.pages.rename(node.id, value.trim())
+      s.replaceNodeId(node.id, renamed.id)
       await s.refreshTree()
     }
   }

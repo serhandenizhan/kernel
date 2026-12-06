@@ -1,8 +1,10 @@
-import type { Backlink, Deck, GraphData, TagCount, TreeNode } from '@shared/types'
+import type { Backlink, Deck, GraphData, QueryRecord, TagCount, TaggedPage, TreeNode, ViewRow } from '@shared/types'
 import { extractCards, type Card } from '@core/cards'
 import { extractLinks, extractTags, renameLinks, type LinkRef } from '@core/links'
-import { resolveWikiTarget } from '@core/wiki'
+import { extractTasks, type TaskItem } from '@core/tasks'
+import { resolveWikiTarget, splitWikiTarget } from '@core/wiki'
 import { foldKey } from '@core/fold'
+import { canvasNoteRefs, parseCanvas, retargetCanvasFiles } from '@core/canvas'
 import type { Vault } from './vault/vault'
 import { log } from './log'
 import { readFile } from 'node:fs/promises'
@@ -13,6 +15,10 @@ interface Entry {
   links: LinkRef[]
   tags: string[]
   cards: Card[]
+  tasks: TaskItem[]
+  properties: Record<string, unknown>
+  created?: string
+  updated?: string
 }
 
 function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
@@ -27,14 +33,30 @@ function flatten(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
 export class LinkIndex {
   private pages = new Map<string, Entry>()
   private tree: TreeNode[] = []
+  private built = false
+  private firstBuild: Promise<void> | null = null
 
-  async build(vault: Vault): Promise<void> {
+  build(vault: Vault): Promise<void> {
+    const job = this.doBuild(vault).finally(() => {
+      this.built = true
+    })
+    if (!this.built && !this.firstBuild) this.firstBuild = job
+    return job
+  }
+
+  /** İlk dizinleme henüz sürüyorsa tamamlanmasını bekler */
+  async whenReady(): Promise<void> {
+    if (!this.built && this.firstBuild) await this.firstBuild
+  }
+
+
+  private async doBuild(vault: Vault): Promise<void> {
     // yeni dizin ayrı kurulur, bitince eskisiyle değiştirilir: tarama sürerken geri bağlantı / graf boş görünmez
     const tree = await vault.tree()
     const pages = new Map<string, Entry>()
-    for (const n of flatten(tree)) {
-      const e = await this.read(vault, n.id)
-      if (e) pages.set(n.id, e)
+    for (const id of vault.allIds()) {
+      const e = await this.read(vault, id)
+      if (e) pages.set(id, e)
     }
     this.tree = tree
     this.pages = pages
@@ -51,8 +73,32 @@ export class LinkIndex {
 
   private async read(vault: Vault, id: string): Promise<Entry | null> {
     try {
+      if (id.startsWith('canvas:')) {
+        const c = await vault.readCanvas(id)
+        const parsed = parseCanvas(c.raw)
+        const refs = parsed ? canvasNoteRefs(parsed) : []
+        return {
+          title: c.title,
+          path: c.path,
+          links: refs.map((target) => ({ target, label: null, line: c.title, embed: false })),
+          tags: [],
+          cards: [],
+          tasks: [],
+          properties: {}
+        }
+      }
       const p = await vault.read(id)
-      return { title: p.title, path: p.path, links: extractLinks(p.markdown), tags: extractTags(p.markdown, p.meta.tags), cards: extractCards(id, p.markdown) }
+      return {
+        title: p.title,
+        path: p.path,
+        links: extractLinks(p.markdown),
+        tags: extractTags(p.markdown, p.meta.tags),
+        cards: extractCards(id, p.markdown),
+        tasks: extractTasks(id, p.title, p.markdown),
+        properties: p.properties ?? {},
+        created: p.meta.created,
+        updated: p.meta.updated
+      }
     } catch (e) {
       log.warn('Link dizinine eklenemedi', e instanceof Error ? e.message : 'bilinmeyen')
       return null
@@ -67,6 +113,24 @@ export class LinkIndex {
 
   private resolve(target: string): string | null {
     return resolveWikiTarget(this.tree, target)
+  }
+
+  rows(): ViewRow[] {
+    const out: ViewRow[] = []
+    for (const [id, e] of this.pages) {
+      // tuvaller not değildir: görünüm ve sorgularda satır olmaz
+      if (id.startsWith('canvas:')) continue
+      out.push({
+        id,
+        title: e.title,
+        path: e.path,
+        tags: e.tags,
+        properties: e.properties,
+        created: e.created,
+        updated: e.updated
+      })
+    }
+    return out
   }
 
   backlinks(id: string): Backlink[] {
@@ -112,6 +176,10 @@ export class LinkIndex {
     return [...this.pages.values()].flatMap((e) => e.cards)
   }
 
+  allTasks(): TaskItem[] {
+    return [...this.pages.values()].flatMap((e) => e.tasks)
+  }
+
   /** Deste kartları: tüm kasa, tek sayfa, klasör (sayfa + alt sayfaları) ya da etiket */
   cardsIn(deck: Deck): Card[] {
     if (deck.kind === 'all') return this.allCards()
@@ -132,12 +200,49 @@ export class LinkIndex {
     return out
   }
 
-  pagesWithTag(tag: string): { id: string; title: string }[] {
+  tagsOf(id: string): string[] {
+    return this.pages.get(id)?.tags ?? []
+  }
+
+  pagesWithTag(tag: string): TaggedPage[] {
     const k = foldKey(tag.replace(/^#/, ''))
     return [...this.pages]
       .filter(([, e]) => e.tags.some((t) => foldKey(t) === k))
-      .map(([id, e]) => ({ id, title: e.title }))
+      .map(([id, e]) => ({ id, title: e.title, properties: e.properties }))
       .sort((a, b) => a.title.localeCompare(b.title))
+  }
+
+  /** Sorgu bloğu için tüm not kayıtlarını (özellikler, etiketler, tarihler ve çözümlenmiş linklerle) döndürür */
+  queryRecords(): QueryRecord[] {
+    const aliasMap = new Map<string, string[]>()
+    for (const n of flatten(this.tree)) {
+      if (n.aliases?.length) aliasMap.set(n.id, n.aliases)
+    }
+    const out: QueryRecord[] = []
+    for (const [id, e] of this.pages) {
+      // tuvaller not değildir: görünüm ve sorgularda satır olmaz
+      if (id.startsWith('canvas:')) continue
+      const linkSet = new Set<string>()
+      for (const l of e.links) {
+        const resolved = this.resolve(l.target)
+        if (resolved && resolved !== id) linkSet.add(resolved)
+        const raw = splitWikiTarget(l.target).page
+        if (raw && resolved !== id) linkSet.add(raw)
+      }
+      const aliases = aliasMap.get(id)
+      out.push({
+        id,
+        title: e.title,
+        path: e.path,
+        tags: e.tags,
+        properties: e.properties,
+        created: e.created,
+        updated: e.updated,
+        links: [...linkSet],
+        ...(aliases ? { aliases } : {})
+      })
+    }
+    return out
   }
 }
 
@@ -183,15 +288,36 @@ export async function rewriteLinksAfterRelocate(vault: Vault, id: string, oldTre
     return pin
   }
   const changed: string[] = []
+  // tuvallerdeki file yolları da taşınan sayfaları izler
+  const moves = new Map<string, string>()
+  for (const o of flatten([old])) {
+    const nextId = o.id === id && o.kind === 'canvas' ? null : o.id
+    const now = nextId ? all.find((n) => n.id === nextId) : undefined
+    if (now && now.path !== o.path) moves.set(o.path.normalize('NFC'), now.path)
+  }
   for (const n of all) {
+    if (n.kind === 'canvas') {
+      if (!moves.size) continue
+      try {
+        const next = retargetCanvasFiles((await vault.readCanvas(n.id)).raw, moves)
+        if (next === null) continue
+        await vault.writeCanvas(n.id, next)
+        changed.push(n.id)
+      } catch (e) {
+        log.warn('Tuval yolu güncellenemedi', e instanceof Error ? e.message : 'bilinmeyen')
+      }
+      continue
+    }
     try {
       const p = await vault.read(n.id)
       if (p.readOnly) continue
       // önce yazıldığı haliyle sabitlenir (eski ağaçta ne gösteriyordu), sonra taşınan sayfanın linkleri yenilenir
       let md = p.markdown
       for (const l of extractLinks(md)) {
-        const pin = pinFor(l.target)
-        if (pin) md = renameLinks(md, [l.target], pin, { keepText: true })
+        // #başlık parçası renameLinks'te korunur; sabitleme yalnızca sayfa adına bakar
+        const page = splitWikiTarget(l.target).page
+        const pin = page ? pinFor(page) : null
+        if (pin) md = renameLinks(md, [page], pin, { keepText: true })
       }
       md = rules.reduce((body, r) => renameLinks(body, r.olds, r.next), md)
       if (md === p.markdown) continue

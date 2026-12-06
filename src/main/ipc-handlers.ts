@@ -1,8 +1,10 @@
+import { findClaude } from './ai-cli'
+import { unwatchFile, watchFile } from 'node:fs'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { IPC } from '@shared/ipc'
-import type { PageMeta, PdfOptions, Settings, TreeNode } from '@shared/types'
+import type { PageMeta, PdfOptions, Settings, TagTypeSchema, TreeNode } from '@shared/types'
 import { Vault } from './vault/vault'
 import { watchVault } from './vault/watcher'
 import { readSettings, writeSettings } from './vault/settings'
@@ -25,13 +27,16 @@ import { registerNotionIpc } from './notion/service'
 import { splitFrontmatter } from './vault/frontmatter'
 import { log } from './log'
 import { PinStore } from './pins'
+import { TypeStore } from './types'
 import { ActivityStore } from './activity'
 import { computeHome, localDay } from '@core/home'
+import { toggleTaskInMarkdown } from '@core/tasks'
 import { isReleaseUrl, shouldOffer } from '@core/update'
 import { checkLatestRelease, fetchLatestRelease } from './updates'
 import { installUpdate } from './update-install'
 import { fetchPhoto, searchPhotos } from './unsplash'
-import { readUnsplashKey, saveUnsplashKey } from './config'
+import { readAnthropicKey, readUnsplashKey, saveAnthropicKey, saveUnsplashKey } from './config'
+import { askVault, cancelAiRequest } from './ai'
 import { isUnsplashLink } from '@core/unsplash'
 import { devEnv, isPackagedApp } from './env'
 import { fetchBytes } from './fetch-bytes'
@@ -96,6 +101,15 @@ export async function openVault(path: string): Promise<void> {
     }
     notifyHome()
   })
+  // .kernel/ izleyicinin dışında: tür şemaları dışarıdan değişirse ayrıca fark edilir
+  const typesFile = join(path, '.kernel', 'types.json')
+  const onTypes = () => broadcast(IPC.eventTypesChanged)
+  watchFile(typesFile, { interval: 1000 }, onTypes)
+  const stopVault = state.stopWatcher
+  state.stopWatcher = async () => {
+    unwatchFile(typesFile, onTypes)
+    await stopVault?.()
+  }
   // ilk kurulumda ısı haritası sayfaların son düzenlenme günleriyle kabaca doldurulur
   void vault
     .summaries()
@@ -220,8 +234,23 @@ export function registerIpc(): void {
     notifyHome()
     return res
   })
+  h(IPC.pagesSetProperty, async (id: string, key: string, value: unknown) => {
+    const vault = requireVault()
+    try {
+      await history?.snapshot(id, await readFile(vault.pathOf(id), 'utf8'))
+    } catch (e) {
+      log.warn('Anlık görüntü alınamadı', e)
+    }
+    await vault.setProperty(id, key, value)
+    void search?.update(vault, id)
+    // aliases değişince link çözümlemesi de değişir
+    void links?.update(vault, id).then(notifyLinks)
+    notifyHome()
+  })
   h(IPC.pagesCreate, async (parentId: string | null, title?: string) => {
-    const node = await requireVault().create(parentId, title)
+    const vault = requireVault()
+    const node = await vault.create(parentId, title)
+    void links?.update(vault, node.id).then(notifyLinks)
     notifyHome()
     return node
   })
@@ -229,7 +258,12 @@ export function registerIpc(): void {
     const vault = requireVault()
     const before = await vault.tree()
     const node = await vault.rename(id, title)
-    await relinkAfter(vault, id, before)
+    if (id.startsWith('canvas:')) {
+      void search?.build(vault)
+      void links?.build(vault).then(notifyLinks)
+    } else {
+      await relinkAfter(vault, id, before)
+    }
     notifyHome()
     return node
   })
@@ -237,7 +271,12 @@ export function registerIpc(): void {
     const vault = requireVault()
     const before = await vault.tree()
     await vault.move(id, parentId, index)
-    await relinkAfter(vault, id, before)
+    if (id.startsWith('canvas:')) {
+      void search?.build(vault)
+      void links?.build(vault).then(notifyLinks)
+    } else {
+      await relinkAfter(vault, id, before)
+    }
     notifyHome()
   })
   h(IPC.pagesTrash, async (id: string) => {
@@ -247,6 +286,23 @@ export function registerIpc(): void {
     recentIds = recentIds.filter((x) => x !== id)
     await new PinStore(requireVault().root).remove(id).catch((e) => log.warn('Sabitleme kaldırılamadı', e))
     notifyHome()
+  })
+  h(IPC.canvasCreate, async (parentId: string | null, title?: string) => {
+    const node = await requireVault().createCanvas(parentId, title)
+    void search?.update(requireVault(), node.id)
+    void links?.update(requireVault(), node.id).then(notifyLinks)
+    return node
+  })
+  h(IPC.canvasRead, async (id: string) => {
+    const data = await requireVault().readCanvas(id)
+    void touchRecent(id)
+    return data
+  })
+  h(IPC.canvasWrite, async (id: string, raw: string) => {
+    const vault = requireVault()
+    await vault.writeCanvas(id, raw)
+    void search?.update(vault, id)
+    void links?.update(vault, id).then(notifyLinks)
   })
 
   h(IPC.linksBacklinks, (id: string) => links?.backlinks(id) ?? [])
@@ -286,6 +342,53 @@ export function registerIpc(): void {
   })
   h(IPC.studyDueCount, async () => (links && srs ? (await srs.due(links.allCards())).length : 0))
   h(IPC.tagsPages, (tag: string) => links?.pagesWithTag(tag) ?? [])
+  h(IPC.tasksList, async () => {
+    if (!links) return []
+    await links.whenReady()
+    return links.allTasks()
+  })
+  h(IPC.tasksToggle, async (noteId: string, line: number, expectedRaw: string) => {
+    const vault = requireVault()
+    const page = await vault.read(String(noteId))
+    if (page.readOnly) return { ok: false }
+    const res = toggleTaskInMarkdown(page.markdown, Number(line), String(expectedRaw), undefined, localDay(new Date()))
+    if (!res.ok) {
+      // satır dışarıda değiştiyse dizini hemen yenile ki arayüz güncel listeyi göstersin
+      await links?.update(vault, page.id)
+      notifyLinks()
+      return { ok: false }
+    }
+    try {
+      await history?.snapshot(page.id, await readFile(vault.pathOf(page.id), 'utf8'))
+    } catch (e) {
+      log.warn('Anlık görüntü alınamadı', e)
+    }
+    await vault.write(page.id, { markdown: res.markdown, meta: page.meta })
+    void search?.update(vault, page.id)
+    await links?.update(vault, page.id)
+    notifyLinks()
+    void activity?.record(page.id).catch((e) => log.warn('Etkinlik kaydedilemedi', e))
+    notifyHome()
+    broadcast(IPC.eventPageChanged, page.id)
+    return { ok: true }
+  })
+  h(IPC.queryRecords, async () => {
+    if (!links) return []
+    await links.whenReady()
+    return links.queryRecords()
+  })
+  h(IPC.tagsForPage, (id: string) => links?.tagsOf(id) ?? [])
+  h(IPC.typesList, () => new TypeStore(requireVault().root).list())
+  h(IPC.typesSet, async (tag: string, schema: TagTypeSchema) => {
+    const next = await new TypeStore(requireVault().root).set(tag, schema)
+    broadcast(IPC.eventTypesChanged)
+    return next
+  })
+  h(IPC.typesRemove, async (tag: string) => {
+    const next = await new TypeStore(requireVault().root).remove(tag)
+    broadcast(IPC.eventTypesChanged)
+    return next
+  })
 
   h(IPC.attachmentsSave, (bytes: Uint8Array, ext: string, nameHint?: string) => requireVault().saveAttachment(bytes, ext, nameHint))
   h(IPC.attachmentsFetchRemote, async (url: string) => {
@@ -406,6 +509,15 @@ export function registerIpc(): void {
     return backupSettings
   })
   h(IPC.appLocale, () => app.getLocale())
+  h(IPC.viewsRows, () => links?.rows() ?? [])
+  h(IPC.viewsCreateNote, async (input: { folder?: string; title?: string; properties?: Record<string, unknown> }) => {
+    const vault = requireVault()
+    const node = await vault.createInFolder(input.folder ?? null, input.title, input.properties)
+    void links?.update(vault, node.id).then(notifyLinks)
+    notifyHome()
+    broadcast(IPC.eventTreeChanged)
+    return node
+  })
   h(IPC.updatesCheck, async () => {
     const { updates } = await readSettings(requireVault().root)
     if (!updates.check) return null
@@ -448,5 +560,16 @@ export function registerIpc(): void {
   h(IPC.updatesOpen, async (url: string) => {
     // yalnızca bu deponun sürüm adresleri açılır
     if (typeof url === 'string' && isReleaseUrl(url)) await shell.openExternal(url)
+  })
+  // Kasaya sor (Anthropic anahtarı userData/config.json'da; kasaya ve depoya girmez)
+  h(IPC.aiStatus, async () => ({ hasKey: !!(await readAnthropicKey()), hasCli: !!findClaude() }))
+  h(IPC.aiSetKey, (key: string) => saveAnthropicKey(typeof key === 'string' ? key : ''))
+  h(IPC.aiAsk, async (question: string) => {
+    const vault = requireVault()
+    const [apiKey, settings] = await Promise.all([readAnthropicKey(), readSettings(vault.root)])
+    return askVault(vault, apiKey, settings.aiModel, settings.aiProvider, typeof question === 'string' ? question : '', (ev) => broadcast(IPC.aiStream, ev))
+  })
+  h(IPC.aiCancel, (requestId: string) => {
+    if (typeof requestId === 'string') cancelAiRequest(requestId)
   })
 }

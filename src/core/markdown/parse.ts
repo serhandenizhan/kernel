@@ -168,6 +168,9 @@ function convertParagraph(children: PhrasingContent[]): JSONContent[] {
   const only = children.length === 1 ? children[0] : undefined
   const embed = only?.type === 'text' ? /^!\[\[([^\]\n]+\.pdf)\]\]$/i.exec(only.value.trim()) : null
   if (embed) return [{ type: 'pdfEmbed', attrs: { src: restoreText(embed[1]!) } }]
+  // tek başına ![[Sayfa]] / ![[Sayfa#Başlık]] → sayfa gömmesi (dosya gömmeleri hariç)
+  const page = only?.type === 'text' ? /^!\[\[([^[\]|\n]+)\]\]$/.exec(only.value.trim()) : null
+  if (page && !/\.(?!md$)[a-z0-9]{2,5}$/i.test(page[1]!.split('#')[0]!.trim())) return [{ type: 'pageEmbed', attrs: { target: restoreText(page[1]!.trim()) } }]
   const meaningful = children.filter((c) => !(c.type === 'text' && !c.value.trim()) && c.type !== 'break')
   // yalnızca görsel (ve isteğe bağlı *alt yazı*) içeren paragraf → görsel bloğu
   const img = meaningful[0]

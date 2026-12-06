@@ -4,6 +4,8 @@ export interface LinkRef {
   target: string
   label: string | null
   line: string
+  /** ![[...]] gömmesi: geri bağlantı ve grafta normal link gibi sayılır */
+  embed: boolean
 }
 
 const WIKI = /(!?)\[\[([^[\]|\n]+?)(?:\|([^[\]\n]+?))?\]\]/g
@@ -43,15 +45,18 @@ function contextOf(rawLine: string, target: string): string {
   return (start > 0 ? '…' : '') + cut.slice(start > 0 ? 1 : 0) + (start + CONTEXT_MAX < plain.length ? '…' : '')
 }
 
-/** Gövdedeki [[link]]'leri bağlam satırıyla döndürür (gömülü ![[...]] ve kod hariç) */
+const isFileEmbed = (t: string) => /\.(?!md$)[a-z0-9]{2,5}$/i.test(t.split('#')[0]!.trim())
+
+/** Gövdedeki [[link]] ve ![[gömme]]'leri bağlam satırıyla döndürür (kod hariç) */
 export function extractLinks(body: string): LinkRef[] {
   const out: LinkRef[] = []
   const lines = body.split('\n')
   mapProse(body, (text, i) => {
     for (const m of text.matchAll(WIKI)) {
-      if (m[1]) continue
       const target = m[2]!.trim()
-      out.push({ target, label: m[3] ? m[3].trim() : null, line: contextOf(lines[i]!, m[3]?.trim() ?? target) })
+      // dosya gömmeleri (![[x.pdf]], ![[resim.png]]) sayfa linki değildir
+      if (m[1] && isFileEmbed(target)) continue
+      out.push({ target, label: m[3] ? m[3].trim() : null, line: contextOf(lines[i]!, m[3]?.trim() ?? target), embed: !!m[1] })
     }
     return text
   })
@@ -88,10 +93,14 @@ export function renameLinks(body: string, oldTargets: string[], newTarget: strin
   const olds = new Set(oldTargets.map(normTarget))
   const next = mapProse(body, (text) =>
     text.replace(WIKI, (m, bang: string, t: string, label?: string) => {
-      if (bang || !olds.has(normTarget(t))) return m
+      // #başlık parçası sayfa adından ayrılır ve yeni hedefe aynen eklenir
+      const hash = t.indexOf('#')
+      const page = hash === -1 ? t : t.slice(0, hash)
+      const suffix = hash === -1 ? '' : t.slice(hash).trimEnd()
+      if (!page.trim() || !olds.has(normTarget(page))) return m
       // keepText: etiketsiz linkte eski metin görünen ad olarak korunur
       const shown = label ?? (opts.keepText ? t.trim() : undefined)
-      return `[[${newTarget}${shown !== undefined ? `|${shown}` : ''}]]`
+      return `${bang}[[${newTarget}${suffix}${shown !== undefined ? `|${shown}` : ''}]]`
     })
   )
   return next === body ? body : next

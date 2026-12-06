@@ -20,6 +20,8 @@ function sanitize(s: Settings): Settings {
   for (const [k, values] of Object.entries(ALLOWED) as [keyof typeof ALLOWED, readonly string[]][]) {
     if (!values.includes(s[k] as string)) (s as unknown as Record<string, unknown>)[k] = DEFAULT_SETTINGS[k]
   }
+  if (s.aiProvider !== 'api') s.aiProvider = 'subscription'
+  if (typeof s.aiModel !== 'string' || !s.aiModel.trim()) s.aiModel = DEFAULT_SETTINGS.aiModel
   return s
 }
 

@@ -1,4 +1,11 @@
 // Ana süreç, preload ve arayüz arasında paylaşılan tipler
+import type { TaskGroup, TaskGroupKey, TaskItem, TaskPriority } from '../core/tasks'
+
+export type { TaskGroup, TaskGroupKey, TaskItem, TaskPriority }
+import type { QueryRecord } from '@core/query/types'
+export type { QueryRecord }
+import type { ViewRow } from '@core/views/query'
+export type { ViewRow }
 
 export interface PageMeta {
   id: string
@@ -62,8 +69,20 @@ export interface TreeNode {
   title: string
   /** Kasaya göre göreli yol, örn. "Lineer Cebir/Özdeğerler.md" */
   path: string
+  /** Düğüm türü: varsayılan Markdown sayfası veya JSON Canvas tuvali */
+  kind?: 'page' | 'canvas'
   icon?: string
+  /** frontmatter `aliases`: [[link]] bu adlarla da sayfaya çözümlenir */
+  aliases?: string[]
   children: TreeNode[]
+}
+
+export interface CanvasFileData {
+  id: string
+  title: string
+  path: string
+  raw: string
+  readOnly?: boolean
 }
 
 export interface PageData {
@@ -71,6 +90,8 @@ export interface PageData {
   title: string
   path: string
   meta: PageMeta
+  /** Kernel'in tanımadığı frontmatter alanları (özellik paneli): Obsidian / ikinci beyin alanları */
+  properties?: Record<string, unknown>
   markdown: string
   /** Bozuk frontmatter ya da ikili veri: dosyayı korumak için düzenlenemez */
   readOnly?: boolean
@@ -112,6 +133,8 @@ export interface PdfOptions {
   pageNumbers: boolean
   includeSubpages: boolean
   theme: 'light' | 'dark'
+  /** her slayt ayrı bir yatay sayfa (sunum dışa aktarımı) */
+  slides?: boolean
 }
 
 export interface PasteSettings {
@@ -140,6 +163,10 @@ export interface Settings {
   startView: 'home' | 'last'
   /** açılışta GitHub'daki son sürümü denetle; skipped: "Bu sürümü atla" denen sürüm */
   updates: { check: boolean; skipped: string | null }
+  /** Anthropic model kimliği */
+  aiModel: string
+  /** 'subscription': kurulu Claude Code CLI; 'api': Anthropic API anahtarı */
+  aiProvider: 'subscription' | 'api'
   /** ayar dosyası şema sürümü (göçler için) */
   schema: number
 }
@@ -156,6 +183,8 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'system',
   startView: 'home',
   updates: { check: true, skipped: null },
+  aiModel: 'claude-sonnet-5-5',
+  aiProvider: 'subscription',
   schema: 3
 }
 
@@ -193,6 +222,13 @@ export interface KernelApi {
     rename(id: string, title: string): Promise<TreeNode>
     move(id: string, parentId: string | null, index: number): Promise<void>
     trash(id: string): Promise<void>
+    /** tek bir özelliği yazar; value undefined ise siler */
+    setProperty(id: string, key: string, value: unknown): Promise<void>
+  }
+  canvas: {
+    create(parentId: string | null, title?: string): Promise<TreeNode>
+    read(id: string): Promise<CanvasFileData>
+    write(id: string, raw: string): Promise<void>
   }
   attachments: {
     save(bytes: Uint8Array, ext: string, nameHint?: string): Promise<string>
@@ -241,7 +277,28 @@ export interface KernelApi {
   }
   tags: {
     list(): Promise<TagCount[]>
-    pages(tag: string): Promise<{ id: string; title: string }[]>
+    pages(tag: string): Promise<TaggedPage[]>
+    forPage(id: string): Promise<string[]>
+  }
+  /** etiket tür şemaları (.kernel/types.json) */
+  types: {
+    list(): Promise<TagTypeMap>
+    set(tag: string, schema: TagTypeSchema): Promise<TagTypeMap>
+    remove(tag: string): Promise<TagTypeMap>
+  }
+  /** kasadaki görevlerin (- [ ] / - [x]) dizini ve güvenli satır güncellemesi */
+  tasks: {
+    list(): Promise<TaskItem[]>
+    toggle(noteId: string, line: number, expectedRaw: string): Promise<{ ok: boolean }>
+  }
+  /** sorgu bloğu için tüm not kayıtları */
+  query: {
+    records(): Promise<QueryRecord[]>
+  }
+  /** veritabanı görünümleri */
+  views: {
+    rows(): Promise<ViewRow[]>
+    createNote(input: { folder?: string; title?: string; properties?: Record<string, unknown> }): Promise<TreeNode>
   }
   /** ana sayfa verisi (spec §18.2) */
   home: { data(): Promise<HomeData> }
@@ -287,6 +344,14 @@ export interface KernelApi {
     /** yalnızca unsplash.com bağlantıları açılır */
     open(url: string): Promise<void>
   }
+  ai: {
+    /** Anthropic API anahtarı kayıtlı mı */
+    status(): Promise<{ hasKey: boolean; hasCli: boolean }>
+    setKey(key: string): Promise<void>
+    ask(question: string): Promise<{ ok: true; requestId: string; sources: AiSource[] } | { ok: false; error: AiError }>
+    cancel(requestId: string): Promise<void>
+    onStream(cb: (ev: AiStreamEvent) => void): () => void
+  }
   app: {
     onFlushRequest(cb: () => Promise<boolean>): void
     /** macOS sistem dili (örn. "tr-TR") */
@@ -303,6 +368,8 @@ export interface KernelApi {
     onHomeChanged(cb: () => void): () => void
     /** link / etiket dizini değişti (500 ms içinde birleştirilmiş) */
     onLinksChanged(cb: () => void): () => void
+    /** etiket tür şemaları (.kernel/types.json) değişti */
+    onTypesChanged(cb: () => void): () => void
     /** uygulama menüsünden gelen komut */
     onMenuCommand(cb: (cmd: 'settings' | 'toggle-sidebar' | 'toggle-toc' | 'toggle-focus' | 'palette' | 'close-tab') => void): () => void
   }
@@ -325,6 +392,29 @@ export interface TagCount {
   count: number
 }
 
+/** Etiket sayfasında listelenen not (özellikleriyle birlikte) */
+export interface TaggedPage {
+  id: string
+  title: string
+  properties?: Record<string, unknown>
+}
+
+/** Etiket tür alanı veri tipi (properties.ts EDITABLE_KINDS ile uyumlu) */
+export type FieldKind = 'text' | 'number' | 'checkbox' | 'list' | 'date'
+
+export interface TypeField {
+  key: string
+  kind: FieldKind
+}
+
+export interface TagTypeSchema {
+  fields: TypeField[]
+  color?: string
+  icon?: string
+}
+
+export type TagTypeMap = Record<string, TagTypeSchema>
+
 /** Kart değerlendirmesi: Tekrar / Zor / İyi / Kolay */
 export type ReviewRating = 'again' | 'hard' | 'good' | 'easy'
 
@@ -344,3 +434,16 @@ export interface DeckInfo {
   total: number
   due: number
 }
+
+export type AiError = 'no-cli' | 'cli-auth' | 'no-key' | 'invalid-key' | 'rate-limit' | 'network' | 'empty'
+
+export interface AiSource {
+  id: string
+  title: string
+  heading: string | null
+}
+
+export type AiStreamEvent =
+  | { requestId: string; type: 'delta'; text: string }
+  | { requestId: string; type: 'done' }
+  | { requestId: string; type: 'error'; error: AiError }

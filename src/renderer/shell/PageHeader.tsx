@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PageMeta } from '@shared/types'
+import type { MatchedTagType } from '@core/types'
 import { COVER_PRESETS, coverCss } from '../assets/covers'
 import { toVaultUrl } from '../editor/nodes/Image'
 import { activeEditor } from '../editor/Editor'
@@ -16,8 +17,8 @@ export function PageIcon({ icon, size }: { icon: string; size: number }) {
   return isImagePath(icon) ? <img src={toVaultUrl(icon)} width={size} height={size} alt="" style={{ objectFit: 'cover', borderRadius: 8 }} /> : <span style={{ fontSize: size * 0.85 }}>{icon}</span>
 }
 
-// Sayfa başlığının üstü: kapak ve ikon (spec §5)
-export function PageHeader({ initialMeta }: { initialMeta: PageMeta }) {
+// Sayfa başlığının üstü: kapak, ikon ve tür yongaları (spec §5)
+export function PageHeader({ initialMeta, types = [] }: { initialMeta: PageMeta; types?: MatchedTagType[] }) {
   const pinned = useStore((s) => s.pins.includes(initialMeta.id))
   const [meta, setMeta] = useState<PageMeta>(initialMeta)
   const [iconPicker, setIconPicker] = useState<DOMRect | null>(null)
@@ -135,6 +136,24 @@ export function PageHeader({ initialMeta }: { initialMeta: PageMeta }) {
             </button>
           )}
           <button
+            className="ghost-btn has-tip"
+            data-testid="add-property"
+            data-tip={tNow('header.addProperty')}
+            aria-label={tNow('header.addProperty')}
+            onClick={() => window.dispatchEvent(new Event('kernel:add-property'))}
+          >
+            <Icon name="list" size={16} />
+          </button>
+          <button
+            className="ghost-btn has-tip"
+            data-testid="start-slides"
+            data-tip={tNow('cmd.slides')}
+            aria-label={tNow('cmd.slides')}
+            onClick={() => useStore.getState().setOverlay('slides')}
+          >
+            ▶
+          </button>
+          <button
             className={`ghost-btn has-tip pin-btn${pinned ? ' on' : ''}`}
             data-testid="pin-toggle"
             data-tip={pinned ? tNow('header.unpin') : tNow('header.pin')}
@@ -145,6 +164,23 @@ export function PageHeader({ initialMeta }: { initialMeta: PageMeta }) {
             <Icon name="pin" size={16} />
           </button>
         </div>
+        {types.length > 0 && (
+          <div className="type-chips" data-testid="type-chips">
+            {types.map(({ tag, schema }) => (
+              <button
+                key={tag}
+                className="type-chip"
+                data-testid="type-chip"
+                data-tag={tag}
+                style={schema.color ? ({ '--type-color': schema.color } as React.CSSProperties) : undefined}
+                onClick={() => useStore.getState().openTag(tag)}
+              >
+                {schema.icon && <span className="type-chip-icon">{schema.icon}</span>}
+                <span>#{tag}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {iconPicker && (
         <IconPicker

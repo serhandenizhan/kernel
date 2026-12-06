@@ -8,6 +8,10 @@ import { guide } from './guide'
 import { main } from './main'
 import { home } from './home'
 import { charts } from './charts'
+import { tasksMessages } from './tasks'
+import { query } from './query'
+import { views } from './views'
+import { canvas } from './canvas'
 
 // Tüm bölümler: her anahtar [Türkçe, English, Deutsch] üçlüsü (eksik dil yapısal olarak imkânsız)
 export const MESSAGES = {
@@ -20,5 +24,9 @@ export const MESSAGES = {
   ...guide,
   ...main,
   ...home,
-  ...charts
+  ...charts,
+  ...tasksMessages,
+  ...query,
+  ...views,
+  ...canvas
 } as const

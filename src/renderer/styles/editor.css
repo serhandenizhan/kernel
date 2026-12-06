@@ -219,28 +219,34 @@
 .kernel-editor ol {
   padding-left: 1.5em;
 }
-.kernel-editor ul[data-type='taskList'] {
+.kernel-editor ul[data-type='taskList'],
+.slide-content ul[data-type='taskList'] {
   padding-left: 0.2em;
   list-style: none;
 }
-.kernel-editor ul[data-type='taskList'] li {
+.kernel-editor ul[data-type='taskList'] li,
+.slide-content ul[data-type='taskList'] li {
   display: flex;
   gap: 8px;
   font-family: var(--font-body);
   font-size: 16px;
 }
-.kernel-editor ul[data-type='taskList'] li p {
+.kernel-editor ul[data-type='taskList'] li p,
+.slide-content ul[data-type='taskList'] li p {
   font-size: inherit;
 }
-.kernel-editor ul[data-type='taskList'] li > label {
+.kernel-editor ul[data-type='taskList'] li > label,
+.slide-content ul[data-type='taskList'] li > label {
   flex: none;
   margin-top: 0.2em;
 }
-.kernel-editor ul[data-type='taskList'] li[data-checked='true'] > div {
+.kernel-editor ul[data-type='taskList'] li[data-checked='true'] > div,
+.slide-content ul[data-type='taskList'] li[data-checked='true'] > div {
   color: var(--text-3);
   text-decoration: line-through;
 }
-.kernel-editor ul[data-type='taskList'] li.task-jump-flash {
+.kernel-editor ul[data-type='taskList'] li.task-jump-flash,
+.slide-content ul[data-type='taskList'] li.task-jump-flash {
   border-radius: 6px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   transition: background 0.6s ease;

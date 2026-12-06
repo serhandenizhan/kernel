@@ -21,7 +21,14 @@ export function SlideShow() {
   const [slides, setSlides] = useState<Slide[] | null>(null)
   const [index, setIndex] = useState(0)
   const [showNotes, setShowNotes] = useState(false)
+  const [hint, setHint] = useState(true)
   const stage = useRef<HTMLDivElement>(null)
+
+  // kısayol ipucu ilk birkaç saniye görünür
+  useEffect(() => {
+    const timer = setTimeout(() => setHint(false), 5000)
+    return () => clearTimeout(timer)
+  }, [])
 
   const exit = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
@@ -118,6 +125,11 @@ export function SlideShow() {
           {t('slides.pdf')}
         </button>
       </div>
+      {hint && count > 0 && (
+        <div className="slide-hint" data-testid="slide-hint">
+          {t('slides.hint')}
+        </div>
+      )}
       {count > 0 && (
         <div className="slide-counter" data-testid="slide-counter">
           {index + 1} / {count}

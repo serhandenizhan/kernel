@@ -104,6 +104,9 @@ export function AskVaultPanel() {
         {ready === false ? (
           <div className="ai-no-key" data-testid="ai-no-key">
             <p>{t(provider === 'api' ? 'ai.noKey' : 'ai.noCli')}</p>
+            <button className="btn small" data-testid="ai-recheck" onClick={() => void kernel.ai.status().then(setStatus)}>
+              {t('ai.recheck')}
+            </button>
             <button className="btn small primary" data-testid="ai-open-settings" onClick={() => useStore.getState().setOverlay('settings')}>
               {t('ai.openSettings')}
             </button>

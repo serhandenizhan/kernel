@@ -7,6 +7,7 @@ export const views = {
   'view.layout.calendar': ['Takvim', 'Calendar', 'Kalender'],
   'view.col.title': ['Sayfa', 'Page', 'Seite'],
   'view.addRow': ['+ Yeni satır', '+ New row', '+ Neue Zeile'],
+  'view.cardMoveHint': ['Alt+← / Alt+→ ile yandaki sütuna taşı', 'Alt+← / Alt+→ moves it to the next column', 'Alt+← / Alt+→ verschiebt in die Nachbarspalte'],
   'view.addCard': ['+ Ekle', '+ Add', '+ Hinzufügen'],
   'view.empty': ['Eşleşen not yok', 'No matching notes', 'Keine passenden Notizen'],
   'view.uncategorized': ['Değer yok', 'No value', 'Kein Wert'],

@@ -213,7 +213,16 @@ function BoardView({
 }) {
   const t = useT()
   const groupBy = spec.groupBy || spec.columns[0] || 'durum'
-  const groups = useMemo(() => groupRows(rows, groupBy), [rows, groupBy])
+  const found = useMemo(() => groupRows(rows, groupBy), [rows, groupBy])
+  // sütun sırası kart taşınınca değişmesin: görülen sütunlar yerinde kalır, boşalan sütun da bırakma hedefi olarak durur
+  const order = useRef<{ groupBy: string; keys: string[] }>({ groupBy, keys: [] })
+  if (order.current.groupBy !== groupBy) order.current = { groupBy, keys: [] }
+  for (const g of found) if (!order.current.keys.includes(g.key)) order.current.keys.push(g.key)
+  const groups = useMemo(() => {
+    const byKey = new Map(found.map((g) => [g.key, g]))
+    const keys = [...order.current.keys.filter((k) => k !== ''), ...(order.current.keys.includes('') ? [''] : [])]
+    return found.length === 0 ? found : keys.map((key) => byKey.get(key) ?? { key, rows: [] })
+  }, [found])
   const draggingId = useRef<string | null>(null)
   const [dragOver, setDragOver] = useState<string | null>(null)
 
@@ -275,6 +284,17 @@ function BoardView({
                 data-testid="db-board-card"
                 data-row-id={row.id}
                 draggable={editable}
+                tabIndex={editable ? 0 : undefined}
+                title={editable ? t('view.cardMoveHint') : undefined}
+                onKeyDown={(e) => {
+                  // sürüklemeye klavye alternatifi: Alt+←/→ kartı yandaki sütuna taşır
+                  if (!editable || !e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+                  const at = groups.findIndex((x) => x.key === g.key)
+                  const to = groups[at + (e.key === 'ArrowRight' ? 1 : -1)]
+                  if (!to) return
+                  e.preventDefault()
+                  onSaveProp(row.id, groupBy, to.key === '' ? undefined : to.key)
+                }}
                 onDragStart={(e) => {
                   draggingId.current = row.id
                   e.dataTransfer.effectAllowed = 'move'

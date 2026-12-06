@@ -1680,6 +1680,17 @@ mark[data-color='gray'] { --hl: #e3e8ec; }
   opacity: 0.6;
   font-variant-numeric: tabular-nums;
 }
+.slide-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  max-width: 60%;
+  font-size: 13px;
+  opacity: 0.6;
+  text-align: center;
+  pointer-events: none;
+}
 .slide-exit {
   position: absolute;
   top: 12px;
@@ -1963,6 +1974,9 @@ mark[data-color='gray'] { --hl: #e3e8ec; }
   font-size: 12px;
 }
 .db-add-row {
+  width: auto;
+  padding: 0 10px;
+  white-space: nowrap;
   margin-top: 8px;
   font-size: 12px;
   color: var(--text-2);
@@ -2014,6 +2028,10 @@ mark[data-color='gray'] { --hl: #e3e8ec; }
   border-radius: 6px;
   padding: 8px 10px;
   cursor: grab;
+}
+.db-board-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .db-board-card:active {
   cursor: grabbing;
@@ -2144,6 +2162,14 @@ mark[data-color='gray'] { --hl: #e3e8ec; }
   gap: 6px;
   font-size: 13px;
   opacity: 0.55;
+}
+.slide-tools button {
+  width: auto;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.slide-content ul[data-type='taskList'] li p {
+  margin: 0;
 }
 .slide-tools:hover {
   opacity: 1;

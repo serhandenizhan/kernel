@@ -33,7 +33,11 @@
   border: 1px solid var(--border);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
   max-width: calc(100% - 32px);
-  overflow-x: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.canvas-toolbar button {
+  white-space: nowrap;
 }
 
 .canvas-title {

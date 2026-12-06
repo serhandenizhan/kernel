@@ -1472,14 +1472,15 @@ html:not([data-platform='darwin']) .app.sidebar-hidden .tab-bar {
 }
 .ai-no-key {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
 }
 .ai-no-key p {
+  flex-basis: 100%;
   margin: 0;
   color: var(--text-2);
 }

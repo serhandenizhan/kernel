@@ -228,6 +228,15 @@ export function CanvasView({ canvasId, secondary = false }: { canvasId: string; 
         e.preventDefault()
         deleteSelection()
       }
+      // ok tuşları seçili kartları kaydırır (Shift: büyük adım); fareye alternatif
+      const step = e.shiftKey ? 50 : 10
+      const arrow = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key as string]
+      if (arrow && !inInput && !e.metaKey && !e.ctrlKey && !e.altKey && selectedNodes.size > 0) {
+        e.preventDefault()
+        const [dx, dy] = arrow as [number, number]
+        commitChange((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (selectedNodes.has(n.id) ? { ...n, x: n.x + dx, y: n.y + dy } : n)) }))
+        return
+      }
       if (e.key === 'Escape' && !inInput) {
         setSelectedNodes(new Set())
         setSelectedEdge(null)
@@ -235,7 +244,7 @@ export function CanvasView({ canvasId, secondary = false }: { canvasId: string; 
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [secondary, undo, redo, deleteSelection])
+  }, [secondary, undo, redo, deleteSelection, selectedNodes, commitChange])
 
   // Ekran koordinatını tuval dünya koordinatına çevirir
   const toWorld = useCallback(

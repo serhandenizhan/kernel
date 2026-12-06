@@ -92,6 +92,7 @@ Kernel: lokal, açık kaynak, Markdown tabanlı macOS + Windows not uygulaması 
 
 - Kasaya sor sağlayıcısı (`aiProvider`): `subscription` (varsayılan; kurulu Claude Code CLI, `core/ai/cli.ts` + `main/ai-cli.ts`; `--safe-mode --tools ""`, model sabit `claude-haiku-5-5`, API anahtarı ortamdan silinir) ya da `api`. Testler gerçek CLI'ı çalıştırmaz (`KERNEL_TEST_CLAUDE_BIN`).
 - Birleştirme sonrası ekler: tekrarlayan görev (`🔁 every N day|week|month|year`, yalnızca Görevler sayfasından), ayrı satırda `^kimlik` (tablo / kod), `[[Not#^` blok seçici, tuval yolları yeniden adlandırmayı izler, `types.json` dış değişikliği (`watchFile`), slayt PDF'i (`PdfOptions.slides`) ve konuşmacı notu paneli (N).
+- Arayüz cilası: rehberde `embed/tasks/canvas/dbview/ask/slides` bölümleri, kısayol tablosu tüm fazları gösterir (⌘⇧A, ⌘⌥P dahil). Sunum kısayolu `isSlideShortcut` (`core/keys.ts`) ile `modKey`'den önce denetlenir (Windows'ta Ctrl+Alt AltGr sayılıp elenirdi); ilk 5 sn kısayol ipucu (`slide-hint`). Kasaya sor'da CLI/anahtar yoksa "Yeniden denetle" düğmesi. Klavye alternatifleri: tuvalde ok tuşları seçili kartları kaydırır (Shift: 50), panoda kart Alt+←/→ ile yandaki sütuna taşınır; pano sütun sırası kart taşınınca değişmez ve boşalan sütun hedef olarak kalır. `.ghost-btn` 30×30 sabit olduğundan metinli düğmeler `width:auto` ister. e2e `layout-sweep.spec.ts` (tr/de × açık/koyu × 1100/720 px taşma taraması; `KERNEL_SWEEP_DIR` ekran görüntüsü yazar), `keyboard-alternatives.spec.ts`.
 
 ## Mimari
 - `src/main` — Electron ana süreç (pencere, kasa, arama, PDF)
